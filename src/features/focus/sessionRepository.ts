@@ -109,7 +109,7 @@ export async function getTodayStats(dayStartMs: number, dayEndMs: number): Promi
 export async function countStartedSessionsToday(dayStartMs: number, dayEndMs: number): Promise<number> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ count: number }>(
-    `SELECT COUNT(*) as count FROM sessions WHERE startedAt >= ? AND startedAt <= ?`,
+    `SELECT COUNT(*) as count FROM sessions WHERE startedAt >= ? AND startedAt <= ? AND id NOT LIKE 'dev-seed-%'`,
     [dayStartMs, dayEndMs],
   );
   return row?.count ?? 0;
@@ -138,4 +138,45 @@ export async function listCompletedSessionsForStreak(minFocusedSeconds: number):
     [minFocusedSeconds],
   );
   return rows.map(rowToSession);
+}
+
+/**
+ * Dev tools only: records a finished session without running a real timer.
+ * Ids use the `dev-seed-` prefix so it never counts toward the free daily
+ * session limit.
+ */
+export async function insertSimulatedCompletedSession(minutes: number): Promise<FocusSession> {
+  const db = await getDb();
+  const seconds = Math.max(1, Math.round(minutes * 60));
+  const endedAt = Date.now();
+  const startedAt = endedAt - seconds * 1000;
+  const session: FocusSession = {
+    id: `dev-seed-${generateId()}`,
+    startedAt,
+    endedAt,
+    plannedSeconds: seconds,
+    targetEndAt: endedAt,
+    focusedSeconds: seconds,
+    status: 'COMPLETED',
+    mode: 'TIMED',
+    blockedAppCount: 0,
+    createdAt: endedAt,
+  };
+  await db.runAsync(
+    `INSERT INTO sessions (id, startedAt, endedAt, plannedSeconds, targetEndAt, focusedSeconds, status, mode, blockedAppCount, createdAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      session.id,
+      session.startedAt,
+      session.endedAt,
+      session.plannedSeconds,
+      session.targetEndAt,
+      session.focusedSeconds,
+      session.status,
+      session.mode,
+      session.blockedAppCount,
+      session.createdAt,
+    ],
+  );
+  return session;
 }

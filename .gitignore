@@ -48,3 +48,6 @@ example
 /ios/.xcode.env.local
 /ios/**/xcuserdata/
 /ios/**/*.xcuserstate
+
+# local screenshots
+ss/

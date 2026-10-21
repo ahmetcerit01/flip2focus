@@ -1,49 +1,72 @@
-import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, useAnimatedStyle } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText } from '@/components/ui/AppText';
-import { Banner } from '@/components/ui/Banner';
-import { Card } from '@/components/ui/Card';
+import { DurationPills, type DurationOption } from '@/components/home/DurationPills';
+import { FlipToBeginCard } from '@/components/home/FlipToBeginCard';
+import { MissionSection } from '@/components/home/MissionSection';
+import { StatCards, statFormats } from '@/components/home/StatCards';
+import { TodayFocusCard } from '@/components/home/TodayFocusCard';
 import { Icon } from '@/components/ui/Icon';
-import { RingProgress } from '@/components/ui/RingProgress';
-import { Screen } from '@/components/ui/Screen';
+import { Atmosphere } from '@/components/world/Atmosphere';
+import { useI18n } from '@/i18n';
+import type { T } from '@/i18n/types';
+import { useEffectiveIsPro } from '@/features/entitlement/effectiveEntitlement';
 import { useStartSession } from '@/features/focus/useStartSession';
-import { formatHoursMinutes } from '@/lib/format';
+import { buildMissions } from '@/features/home/homeMissions';
+import { haptics } from '@/services/haptics';
 import { useFlipToStartDetector } from '@/services/motion/useFlipToStartDetector';
 import { useDurationSelectionStore, type DurationKind } from '@/stores/durationSelectionStore';
 import { useFocusStore } from '@/stores/focusStore';
-import { usePurchasesStore } from '@/stores/purchasesStore';
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useStatsStore } from '@/stores/statsStore';
-import { useAppTheme } from '@/theme/ThemeProvider';
-import { Palette } from '@/theme/tokens';
+import { useWorldTheme } from '@/theme/worldTheme';
+import { useLoop } from '@/components/onboarding/flow/motion';
 
-const readyPhoneImage = require('@/assets/branding/phone-face-down.png');
+function durationOptions(tr: T): DurationOption[] {
+  return [
+    { kind: '25', label: tr('dur.min', { n: 25 }), pro: false },
+    { kind: '50', label: tr('dur.min', { n: 50 }), pro: false },
+    { kind: 'free', label: tr('home.duration.free'), pro: true },
+    { kind: 'custom', label: tr('home.duration.custom'), pro: true, icon: 'gearshape.fill' },
+  ];
+}
 
-const DURATION_OPTIONS: { kind: DurationKind; label: string; pro: boolean }[] = [
-  { kind: '25', label: '25 min', pro: false },
-  { kind: '50', label: '50 min', pro: false },
-  { kind: 'free', label: 'Free Focus', pro: true },
-  { kind: 'custom', label: 'Custom', pro: true },
-];
+function sessionLabel(tr: T, kind: DurationKind, customMinutes: number): string {
+  if (kind === '25') return tr('dur.min', { n: 25 });
+  if (kind === '50') return tr('dur.min', { n: 50 });
+  if (kind === 'custom') return tr('dur.min', { n: customMinutes });
+  return tr('home.duration.free');
+}
 
-/** Purely visual fullness reference for the ring — not a claimed daily goal. */
-const RING_REFERENCE_SECONDS = 120 * 60;
+/** Staggered spring entrance for each section. */
+const enter = (i: number) => FadeInDown.delay(60 + i * 70).springify().damping(18).stiffness(150);
+
+let restoredThisLaunch = false;
 
 export default function HomeScreen() {
-  const { colors, radius } = useAppTheme();
+  const t = useWorldTheme();
+  const { t: tr, formatNumber } = useI18n();
+  const insets = useSafeAreaInsets();
   const [isFocused, setIsFocused] = useState(false);
 
   const stats = useStatsStore();
   const screenTime = useScreenTimeStore();
-  const isPro = usePurchasesStore((s) => s.isPro);
+  const isPro = useEffectiveIsPro();
   const activeSession = useFocusStore((s) => s.activeSession);
   const defaultDuration = useSettingsStore((s) => s.defaultDurationMinutes);
-  const { kind: selectedKind, select } = useDurationSelectionStore();
+  const dailyGoalMinutes = useSettingsStore((s) => s.dailyGoalMinutes);
+  const { kind: selectedKind, customMinutes, select } = useDurationSelectionStore();
   const { attemptStart, starting } = useStartSession();
+  const flameMotion = useLoop(1800);
+  const flameStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 0.94 + flameMotion.value * 0.1 }, { translateY: (flameMotion.value - 0.5) * -1.5 }],
+    opacity: 0.86 + flameMotion.value * 0.14,
+  }));
 
   useFocusEffect(
     useCallback(() => {
@@ -58,10 +81,21 @@ export default function HomeScreen() {
     }, [defaultDuration]),
   );
 
+  // Cold-start restore: a session that was running (or finished while the app
+  // was dead) is surfaced once per app launch.
+  useEffect(() => {
+    if (restoredThisLaunch || !isFocused) return;
+    restoredThisLaunch = true;
+    const { activeSession: running, lastFinishedSession: finished } = useFocusStore.getState();
+    if (running) router.push('/focus/active');
+    else if (finished) router.push(finished.status === 'COMPLETED' ? '/focus/complete' : '/focus/interrupted');
+  }, [isFocused]);
+
   const flipEnabled = isFocused && !activeSession && !starting;
   useFlipToStartDetector(() => attemptStart(), flipEnabled);
 
   const handleSelectDuration = (kind: DurationKind) => {
+    haptics.selection();
     if ((kind === 'free' || kind === 'custom') && !isPro) {
       router.push('/paywall');
       return;
@@ -73,247 +107,178 @@ export default function HomeScreen() {
     select(kind);
   };
 
-  const revoked = screenTime.loaded && screenTime.authorizationStatus === 'denied';
+  const handleStart = () => {
+    haptics.tap();
+    attemptStart();
+  };
 
-  const comparisonMinutes =
-    stats.yesterdayFocusedSeconds != null
-      ? Math.round((stats.todayFocusedSeconds - stats.yesterdayFocusedSeconds) / 60)
-      : null;
+  const revoked = screenTime.loaded && screenTime.authorizationStatus === 'denied';
+  const missions = buildMissions(tr, {
+    todaySessionCount: stats.todaySessionCount,
+    currentStreak: stats.currentStreak,
+    longestStreak: stats.longestStreak,
+    weekActiveDays: stats.weekActiveDays,
+  });
 
   return (
-    <Screen scroll>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.push('/(tabs)/settings')} hitSlop={10}>
-          <Icon name="line.3.horizontal" size={20} color={colors.text} />
-        </Pressable>
-        <View style={[styles.streakBadge, { backgroundColor: colors.surfaceRaised, borderRadius: radius.pill }]}>
-          <Icon name="flame.fill" size={14} color={colors.warning} />
-          <AppText weight="semibold" variant="small">
-            {stats.currentStreak}
-          </AppText>
-        </View>
-      </View>
+    <View style={[styles.root, { backgroundColor: t.bgBottom }]}>
+      <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+      <Atmosphere />
 
-      <AppText variant="headline" weight="bold" style={styles.heading}>
-        Ready to focus?
-      </AppText>
-
-      {revoked ? (
-        <Banner
-          style={styles.banner}
-          title="Screen Time access is off"
-          message="Apps won't be blocked until you re-enable Focus Mode Access."
-          actionLabel="Fix in Settings"
-          onPress={() => router.push('/settings/blocked-apps')}
-        />
-      ) : null}
-
-      <View style={styles.todayCard}>
-        <View style={styles.todayLeft}>
-          <AppText variant="small" color="rgba(247,248,249,0.6)">
-            Today&apos;s Focus
-          </AppText>
-          <AppText variant="display" weight="bold" color="#FFFFFF" style={styles.todayValue}>
-            {formatHoursMinutes(stats.todayFocusedSeconds)}
-          </AppText>
-          {comparisonMinutes != null && comparisonMinutes !== 0 ? (
-            <View style={styles.comparisonRow}>
-              <Icon
-                name={comparisonMinutes > 0 ? 'arrow.up' : 'arrow.down'}
-                size={11}
-                color={comparisonMinutes > 0 ? Palette.lime : 'rgba(247,248,249,0.55)'}
-              />
-              <AppText variant="caption" color="rgba(247,248,249,0.55)">
-                {Math.abs(comparisonMinutes)}m from yesterday
-              </AppText>
-            </View>
-          ) : null}
-        </View>
-        <RingProgress
-          size={64}
-          strokeWidth={6}
-          progress={stats.todayFocusedSeconds / RING_REFERENCE_SECONDS}
-          trackColor="rgba(255,255,255,0.12)"
-          gradientFrom={Palette.blue}
-          gradientVia={Palette.mint}
-          gradientTo={Palette.lime}
-        />
-      </View>
-
-      <View style={styles.statsRow}>
-        <View style={[styles.statChip, { backgroundColor: colors.surfaceRaised, borderRadius: radius.md }]}>
-          <AppText weight="bold" variant="title">
-            {stats.todaySessionCount}
-          </AppText>
-          <AppText variant="caption" muted>
-            Sessions
-          </AppText>
-        </View>
-        <View style={[styles.statChip, { backgroundColor: colors.surfaceRaised, borderRadius: radius.md }]}>
-          <AppText weight="bold" variant="title">
-            {stats.longestStreak}d
-          </AppText>
-          <AppText variant="caption" muted>
-            Best Streak
-          </AppText>
-        </View>
-        <View style={[styles.statChip, { backgroundColor: colors.surfaceRaised, borderRadius: radius.md }]}>
-          <AppText weight="bold" variant="title">
-            {stats.currentStreak}d
-          </AppText>
-          <AppText variant="caption" muted>
-            Current Streak
-          </AppText>
-        </View>
-      </View>
-
-      <View style={styles.durationRow}>
-        {DURATION_OPTIONS.map((opt) => {
-          const active = opt.kind === selectedKind;
-          const locked = opt.pro && !isPro;
-          return (
-            <Pressable
-              key={opt.kind}
-              onPress={() => handleSelectDuration(opt.kind)}
-              style={[
-                styles.durationChip,
-                {
-                  backgroundColor: active ? colors.accentBlue : colors.surfaceRaised,
-                  borderRadius: radius.pill,
-                },
-              ]}
-            >
-              {locked ? <Icon name="crown.fill" size={12} color={active ? colors.onAccent : colors.textMuted} /> : null}
-              <AppText variant="small" weight="medium" color={active ? colors.onAccent : colors.text}>
-                {opt.label}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Pressable onPress={() => attemptStart()} disabled={starting}>
-        <Card style={styles.readyCard} raised={false}>
-          <View style={styles.readyTextWrap}>
-            <AppText variant="title" weight="bold" color="#173318">
-              Ready to Flip
-            </AppText>
-            <AppText style={styles.readySubtitle} color="#3E5B3D">
-              Place your phone face down to start a focus session.
-            </AppText>
-            {screenTime.blockedAppCount > 0 ? (
-              <View style={styles.blockedPill}>
-                <Icon name="shield.fill" size={11} color="#173318" />
-                <AppText variant="caption" weight="medium" color="#173318">
-                  {screenTime.blockedAppCount} app{screenTime.blockedAppCount === 1 ? '' : 's'} will be blocked
-                </AppText>
-              </View>
-            ) : null}
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 6 }]} showsVerticalScrollIndicator={false}>
+        <Animated.View entering={enter(0)} style={styles.topBar}>
+          <View />
+          <View
+            style={[styles.streakPill, { backgroundColor: t.card, borderColor: t.cardBorder }]}
+            accessible
+            accessibilityLabel={tr('home.streak.a11y', { count: stats.currentStreak })}
+          >
+            <Animated.View style={flameStyle}>
+              <Icon name="flame.fill" size={16} color={t.flame} />
+            </Animated.View>
+            <Text style={[styles.streakText, { color: t.text }]}>{formatNumber(stats.currentStreak)}</Text>
           </View>
-          <Image source={readyPhoneImage} style={styles.readyImage} contentFit="contain" />
-        </Card>
-      </Pressable>
-    </Screen>
+        </Animated.View>
+
+        <Animated.View entering={enter(1)} style={styles.hero}>
+          <Text style={[styles.title, { color: t.text }]} accessibilityRole="header">
+            {tr('home.title.lead')}{' '}
+            <Text style={[styles.titleAccent, { color: t.limeText, textShadowColor: t.scheme === 'dark' ? t.limeGlow : 'transparent' }]}>
+              {tr('home.title.accent')}
+            </Text>
+          </Text>
+          <Text style={[styles.subtitle, { color: t.textSecondary }]}>{tr('home.subtitle')}</Text>
+        </Animated.View>
+
+        {revoked ? (
+          <Animated.View entering={enter(2)}>
+            <Pressable
+              style={[styles.notice, { backgroundColor: t.card, borderColor: 'rgba(245,185,66,0.35)' }]}
+              onPress={() => router.push('/settings/blocked-apps')}
+              accessibilityRole="button"
+            >
+              <Icon name="exclamationmark.shield.fill" size={18} color={t.amber} />
+              <View style={styles.noticeText}>
+                <Text style={[styles.noticeTitle, { color: t.text }]}>{tr('home.screenTimeOff.title')}</Text>
+                <Text style={[styles.noticeBody, { color: t.textSecondary }]}>{tr('home.screenTimeOff.body')}</Text>
+              </View>
+              <Icon name="chevron.right" size={13} color={t.textTertiary} />
+            </Pressable>
+          </Animated.View>
+        ) : null}
+
+        <Animated.View entering={enter(2)}>
+          <TodayFocusCard todayFocusedSeconds={stats.todayFocusedSeconds} dailyGoalMinutes={dailyGoalMinutes} />
+        </Animated.View>
+
+        <Animated.View entering={enter(3)}>
+          <StatCards
+            specs={[
+              { key: 'streak', icon: 'flame.fill', color: t.flame, value: stats.currentStreak, format: statFormats(tr).days, label: tr('home.stat.streak') },
+              { key: 'sessions', icon: 'chart.bar.fill', color: t.blue, value: stats.todaySessionCount, format: statFormats(tr).count, label: tr('home.stat.sessions') },
+              {
+                key: 'week',
+                icon: 'clock',
+                color: t.limeText,
+                value: Math.floor(stats.weekFocusedSeconds / 60),
+                format: statFormats(tr).minutes,
+                label: tr('home.stat.week'),
+              },
+            ]}
+          />
+        </Animated.View>
+
+        <Animated.View entering={enter(4)}>
+          <DurationPills options={durationOptions(tr)} selected={selectedKind} locked={(o) => o.pro && !isPro} onSelect={handleSelectDuration} />
+        </Animated.View>
+
+        <Animated.View entering={enter(5)}>
+          <FlipToBeginCard
+            sessionLabel={sessionLabel(tr, selectedKind, customMinutes)}
+            blockedAppCount={screenTime.blockedAppCount}
+            starting={starting}
+            onStart={handleStart}
+          />
+        </Animated.View>
+
+        <Animated.View entering={enter(6)}>
+          <MissionSection missions={missions} />
+        </Animated.View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: {
-    marginBottom: 16,
+  root: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 18,
+    paddingBottom: 28,
+    gap: 16,
   },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  roundButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  streakPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    height: 38,
+    paddingHorizontal: 15,
+    borderRadius: 19,
+    borderWidth: 1,
+  },
+  streakText: {
+    fontSize: 16,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  hero: {
     marginTop: 4,
   },
-  streakBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+  title: {
+    fontSize: 38,
+    fontWeight: '700',
+    letterSpacing: -1.4,
   },
-  heading: {
-    marginTop: 14,
-    marginBottom: 18,
+  titleAccent: {
+    textShadowRadius: 9,
+    textShadowOffset: { width: 0, height: 0 },
   },
-  todayCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: Palette.darkBg,
-    borderRadius: 22,
-    padding: 20,
-    marginBottom: 14,
-  },
-  todayLeft: {
-    flex: 1,
-  },
-  todayValue: {
+  subtitle: {
+    fontSize: 17,
+    letterSpacing: -0.3,
     marginTop: 4,
   },
-  comparisonRow: {
+  notice: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 8,
+    gap: 12,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 18,
-  },
-  statChip: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 14,
-    gap: 2,
-  },
-  durationRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 18,
-    flexWrap: 'wrap',
-  },
-  durationChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  readyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E3F2D3',
-    borderRadius: 22,
-    borderWidth: 0,
-    paddingVertical: 22,
-    paddingLeft: 22,
-    paddingRight: 8,
-  },
-  readyTextWrap: {
+  noticeText: {
     flex: 1,
   },
-  readySubtitle: {
-    marginTop: 6,
-    lineHeight: 19,
+  noticeTitle: {
     fontSize: 14,
+    fontWeight: '600',
   },
-  blockedPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 12,
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(23,51,24,0.1)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  readyImage: {
-    width: 92,
-    height: 92,
+  noticeBody: {
+    fontSize: 13,
+    marginTop: 2,
   },
 });

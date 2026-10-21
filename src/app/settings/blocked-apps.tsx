@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
+import { useI18n } from '@/i18n';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -17,6 +18,7 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 
 export default function BlockedAppsScreen() {
   const { colors, radius } = useAppTheme();
+  const { t: tr } = useI18n();
   const screenTime = useScreenTimeStore();
   const [busy, setBusy] = useState(false);
 
@@ -52,33 +54,33 @@ export default function BlockedAppsScreen() {
   return (
     <Screen scroll>
       <AppText variant="headline" weight="bold" style={styles.title}>
-        Blocked Apps
+        {tr('blocked.title')}
       </AppText>
 
       {status === 'denied' ? (
         <Card style={[styles.statusCard, { borderColor: colors.warning + '55' }]}>
           <Icon name="exclamationmark.shield.fill" size={22} color={colors.warning} />
           <AppText weight="medium" style={{ marginTop: 10 }}>
-            Focus Mode Access is off
+            {tr('blocked.denied.title')}
           </AppText>
           <AppText secondary center style={styles.statusSubtitle}>
-            Flip2Focus can&apos;t block apps until Screen Time access is granted again.
+            {tr('blocked.denied.body')}
           </AppText>
           <View style={styles.statusActions}>
-            <GradientButton label="Try Again" onPress={handleAllow} loading={busy} />
-            <Button label="Open Settings" variant="secondary" onPress={() => Linking.openSettings()} />
+            <GradientButton label={tr('common.tryAgain')} onPress={handleAllow} loading={busy} />
+            <Button label={tr('common.openSettings')} variant="secondary" onPress={() => Linking.openSettings()} />
           </View>
         </Card>
       ) : status === 'notDetermined' ? (
         <Card style={styles.statusCard}>
           <Icon name="shield.fill" size={22} color={colors.accentBlue} />
           <AppText weight="medium" style={{ marginTop: 10 }}>
-            Focus Mode Access needed
+            {tr('blocked.needed.title')}
           </AppText>
           <AppText secondary center style={styles.statusSubtitle}>
-            Grant Screen Time access to choose which apps get blocked during focus sessions.
+            {tr('blocked.needed.body')}
           </AppText>
-          <GradientButton label="Allow Focus Mode Access" onPress={handleAllow} loading={busy} style={styles.singleAction} />
+          <GradientButton label={tr('blocked.allow')} onPress={handleAllow} loading={busy} style={styles.singleAction} />
         </Card>
       ) : (
         <Card style={[styles.pickerCard, { borderRadius: radius.card }]}>
@@ -87,17 +89,17 @@ export default function BlockedAppsScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <AppText weight="medium">
-              {screenTime.blockedAppCount} app{screenTime.blockedAppCount === 1 ? '' : 's'} selected
+              {tr('apps.selected', { count: screenTime.blockedAppCount })}
             </AppText>
             <AppText variant="small" muted style={{ marginTop: 2 }}>
-              Choose which apps get shielded during focus
+              {tr('blocked.pickerHint')}
             </AppText>
           </View>
         </Card>
       )}
 
       {status === 'approved' ? (
-        <GradientButton label="Choose Apps" onPress={handleChooseApps} loading={busy} style={styles.chooseCta} />
+        <GradientButton label={tr('blocked.choose')} onPress={handleChooseApps} loading={busy} style={styles.chooseCta} />
       ) : null}
     </Screen>
   );

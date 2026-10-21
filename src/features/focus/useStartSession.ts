@@ -6,23 +6,32 @@ import { countStartedSessionsToday } from '@/features/focus/sessionRepository';
 import { endOfLocalDayMillis, localDateKey, startOfLocalDayMillis } from '@/lib/date';
 import { durationSelectionToPlannedSeconds, useDurationSelectionStore } from '@/stores/durationSelectionStore';
 import { useFocusStore } from '@/stores/focusStore';
-import { usePurchasesStore } from '@/stores/purchasesStore';
+import { getEffectiveIsPro } from '@/features/entitlement/effectiveEntitlement';
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
+import type { SessionMode } from '@/types/session';
+
+export interface StartOverride {
+  /** Exact session to start instead of the Home duration selection (e.g. resuming the remainder). */
+  plannedSeconds: number | null;
+  mode: SessionMode;
+  /** Replace the current route instead of pushing (used from result screens). */
+  replace?: boolean;
+}
 
 export function useStartSession() {
   const [starting, setStarting] = useState(false);
   const inFlightRef = useRef(false);
 
-  const attemptStart = useCallback(async () => {
+  const attemptStart = useCallback(async (override?: StartOverride) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     setStarting(true);
     try {
       const { kind, customMinutes } = useDurationSelectionStore.getState();
-      const { plannedSeconds, mode } = durationSelectionToPlannedSeconds(kind, customMinutes);
-      const isPro = usePurchasesStore.getState().isPro;
+      const { plannedSeconds, mode } = override ?? durationSelectionToPlannedSeconds(kind, customMinutes);
+      const isPro = getEffectiveIsPro();
 
-      if ((kind === 'free' || kind === 'custom') && !isPro) {
+      if (!override && (kind === 'free' || kind === 'custom') && !isPro) {
         router.push('/paywall');
         return;
       }
@@ -41,7 +50,8 @@ export function useStartSession() {
 
       const blockedAppCount = useScreenTimeStore.getState().blockedAppCount;
       await useFocusStore.getState().startFocusSession({ plannedSeconds, mode, blockedAppCount });
-      router.push('/focus/active');
+      if (override?.replace) router.replace('/focus/active');
+      else router.push('/focus/active');
     } finally {
       inFlightRef.current = false;
       setStarting(false);

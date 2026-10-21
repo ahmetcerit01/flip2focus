@@ -38,7 +38,7 @@ enum Flip2FocusShared {
     }
 
     static func selectedCount(_ selection: FamilyActivitySelection) -> Int {
-        selection.applicationTokens.count + selection.categoryTokens.count
+        selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count
     }
 
     /// Applies (or clears, when `selection` has no tokens) the shield for the
@@ -46,21 +46,22 @@ enum Flip2FocusShared {
     /// DeviceActivityMonitor extension — both share the same store name.
     static func applyShield(selection: FamilyActivitySelection) {
         let store = ManagedSettingsStore(named: managedSettingsStoreName)
-        if selection.applicationTokens.isEmpty && selection.categoryTokens.isEmpty {
+        if selectedCount(selection) == 0 {
             store.shield.applications = nil
             store.shield.applicationCategories = nil
+            store.shield.webDomains = nil
         } else {
             store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
             store.shield.applicationCategories = selection.categoryTokens.isEmpty
                 ? nil
                 : .specific(selection.categoryTokens)
+            store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
         }
     }
 
     static func clearShield() {
         let store = ManagedSettingsStore(named: managedSettingsStoreName)
-        store.shield.applications = nil
-        store.shield.applicationCategories = nil
+        store.clearAllSettings()
     }
 
     static func setActiveSession(id: String, endsAt: Double?) {

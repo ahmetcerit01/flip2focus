@@ -10,10 +10,16 @@ import {
   isPurchasesConfigured,
 } from '@/services/purchases/purchasesService';
 
+/** Dev-only entitlement override. Never persisted; ignored outside __DEV__. */
+export type DevProOverride = 'real' | 'free' | 'pro';
+
 export type PurchaseFlowState = 'idle' | 'purchasing' | 'restoring';
 
 interface PurchasesState {
+  /** REAL RevenueCat entitlement only. Gates must use useEffectiveIsPro(). */
   isPro: boolean;
+  devProOverride: DevProOverride;
+  setDevProOverride: (value: DevProOverride) => void;
   entitlementLoaded: boolean;
   offering: PurchasesOffering | null;
   offeringLoaded: boolean;
@@ -28,6 +34,10 @@ interface PurchasesState {
 
 export const usePurchasesStore = create<PurchasesState>()((set, get) => ({
   isPro: false,
+  devProOverride: 'real',
+  setDevProOverride: (value) => {
+    if (__DEV__) set({ devProOverride: value });
+  },
   entitlementLoaded: false,
   offering: null,
   offeringLoaded: false,

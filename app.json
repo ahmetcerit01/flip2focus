@@ -8,15 +8,22 @@
     "scheme": "flip2focus",
     "userInterfaceStyle": "automatic",
     "platforms": ["ios"],
+    "locales": {
+      "tr": "./src/locales/tr.json"
+    },
     "primaryColor": "#3478F6",
     "backgroundColor": "#080D10",
     "ios": {
       "bundleIdentifier": "com.ahmetcerit.flip2focus",
+      "appleTeamId": "2J56XX8UHL",
       "buildNumber": "1",
       "supportsTablet": false,
       "requireFullScreen": true,
       "infoPlist": {
         "UIBackgroundModes": [],
+        "CFBundleLocalizations": ["en", "tr"],
+        "CFBundleDevelopmentRegion": "en",
+        "ITSAppUsesNonExemptEncryption": false,
         "NSUserNotificationsUsageDescription": "Flip2Focus notifies you when a focus session or break finishes."
       },
       "entitlements": {
@@ -29,6 +36,12 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Flip2Focus uses your iPhone’s motion sensors only to detect when the phone is lying face down, so a focus session can start. Motion data never leaves your device."
+        }
+      ],
       [
         "expo-splash-screen",
         {

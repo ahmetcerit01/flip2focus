@@ -26,7 +26,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
               active && { backgroundColor: colors.surface, shadowColor: colors.shadow },
             ]}
           >
-            <AppText variant="small" weight={active ? 'semibold' : 'regular'} color={active ? colors.text : colors.textMuted}>
+            <AppText variant="small" weight={active ? 'semibold' : 'regular'} color={active ? colors.text : colors.textMuted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {opt.label}
             </AppText>
           </Pressable>

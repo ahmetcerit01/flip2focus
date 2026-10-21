@@ -30,3 +30,10 @@ export function endOfLocalDayMillis(dateKey: string): number {
   const [y, m, d] = dateKey.split('-').map(Number);
   return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
 }
+
+/** Monday of the local calendar week containing `dateKey`. */
+export function startOfWeekDateKey(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const daysSinceMonday = (new Date(y, m - 1, d).getDay() + 6) % 7;
+  return addDaysToDateKey(dateKey, -daysSinceMonday);
+}

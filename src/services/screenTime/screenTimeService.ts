@@ -1,4 +1,4 @@
-import type { ScreenTimeAuthorizationStatus } from 'flip2focus-screen-time';
+import type { ScreenTimeAuthorizationStatus, ShieldStartResult, ShieldState } from 'flip2focus-screen-time';
 
 type NativeModule = typeof import('flip2focus-screen-time');
 
@@ -52,16 +52,37 @@ export async function getBlockedAppsCount(): Promise<number> {
   return native.getSelectedCount();
 }
 
-export async function startShielding(sessionId: string, endsAt: number): Promise<void> {
+/** Never throws: a Screen Time failure must not break starting a session. */
+export async function startShielding(sessionId: string, endsAt: number): Promise<ShieldStartResult> {
   const native = getNative();
-  if (!native) return;
-  await native.startShielding(sessionId, endsAt);
+  if (!native) return 'unavailable';
+  try {
+    return await native.startShielding(sessionId, endsAt);
+  } catch {
+    return 'unavailable';
+  }
 }
 
 export async function stopShielding(sessionId?: string): Promise<void> {
   const native = getNative();
   if (!native) return;
-  await native.stopShielding(sessionId);
+  try {
+    await native.stopShielding(sessionId);
+  } catch {
+    // Clearing is best-effort; reconcileShield retries on the next launch/foreground.
+  }
+}
+
+export async function resetAllShields(): Promise<void> {
+  const native = getNative();
+  if (!native) return;
+  await native.resetAllShields();
+}
+
+export async function getShieldState(): Promise<ShieldState> {
+  const native = getNative();
+  if (!native) return { active: false, sessionId: '', endsAt: 0, monitoring: false };
+  return native.getShieldState();
 }
 
 export async function isShieldingActive(): Promise<boolean> {

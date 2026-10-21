@@ -3,6 +3,10 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import type { SymbolViewProps } from 'expo-symbols';
+import { PRIVACY_POLICY_URL, SUPPORT_MAILTO, SUPPORT_URL, TERMS_OF_USE_URL } from '@/config/legal';
+import { openLink } from '@/lib/openLink';
+import { useI18n } from '@/i18n';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
@@ -11,8 +15,15 @@ import { SettingsRow } from '@/components/ui/SettingsRow';
 const logo = require('@/assets/branding/logo-mark-transparent.png');
 
 export default function AboutScreen() {
+  const { t: tr } = useI18n();
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const buildNumber = Constants.expoConfig?.ios?.buildNumber ?? '1';
+  const links = [
+    { key: 'privacy', icon: 'hand.raised.fill', label: tr('settings.privacy'), url: PRIVACY_POLICY_URL },
+    { key: 'terms', icon: 'doc.text.fill', label: tr('settings.terms'), url: TERMS_OF_USE_URL },
+    { key: 'support', icon: 'lifepreserver.fill', label: tr('support.website'), url: SUPPORT_URL },
+    { key: 'email', icon: 'envelope.fill', label: tr('support.email'), url: SUPPORT_MAILTO },
+  ].filter((l) => l.url) as { key: string; icon: SymbolViewProps['name']; label: string; url: string }[];
 
   return (
     <Screen scroll>
@@ -22,35 +33,38 @@ export default function AboutScreen() {
           Flip2Focus
         </AppText>
         <AppText variant="small" muted style={{ marginTop: 4 }}>
-          Version {version} ({buildNumber})
+          {tr('about.version', { version, build: buildNumber })}
         </AppText>
       </View>
 
       <Card style={styles.card}>
         <AppText secondary style={styles.body}>
-          Flip2Focus helps you disconnect from distracting apps by turning a simple physical gesture — flipping
-          your phone face down — into a real, enforced focus session using Apple&apos;s Screen Time framework.
+          {tr('about.body')}
         </AppText>
       </Card>
 
       <AppText variant="title" weight="semibold" style={styles.sectionTitle}>
-        Privacy Policy
+        {tr('settings.privacy')}
       </AppText>
       <Card style={styles.card}>
         <AppText secondary style={styles.body}>
-          Flip2Focus has no account and no backend. Your focus history and app selection stay on this device. A
-          full privacy policy URL will be published here before this app is submitted for review.
+          {tr('about.privacy.body')}
         </AppText>
       </Card>
 
-      <AppText variant="title" weight="semibold" style={styles.sectionTitle}>
-        Terms of Use
-      </AppText>
-      <Card style={styles.card}>
-        <AppText secondary style={styles.body}>
-          Terms of use will be published here before this app is submitted for review.
-        </AppText>
-      </Card>
+      {links.length > 0 ? (
+        <Card style={styles.card}>
+          {links.map((link) => (
+            <SettingsRow
+              key={link.key}
+              icon={link.icon}
+              label={link.label}
+              onPress={() => openLink(link.url, tr('paywall.linkUnavailable'))}
+              showChevron
+            />
+          ))}
+        </Card>
+      ) : null}
 
       {__DEV__ ? (
         <Card style={styles.card}>
@@ -59,6 +73,13 @@ export default function AboutScreen() {
             label="Motion Diagnostics"
             subtitle="Dev only — calibrate flip detection"
             onPress={() => router.push('/settings/motion-debug')}
+            showChevron
+          />
+          <SettingsRow
+            icon="wrench.and.screwdriver"
+            label="Developer Tools"
+            subtitle="Dev only — Pro override (Real / Force Free / Force Pro)"
+            onPress={() => router.push('/settings/dev-tools')}
             showChevron
           />
         </Card>

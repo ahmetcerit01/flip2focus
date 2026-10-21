@@ -9,7 +9,10 @@ import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { SettingsRow } from '@/components/ui/SettingsRow';
 import { ThemedSwitch } from '@/components/ui/ThemedSwitch';
+import { useI18n } from '@/i18n';
 import { getNotificationPermissionStatus, requestNotificationPermission } from '@/services/notifications/notificationsService';
+import { isPurchasesConfigured } from '@/services/purchases/purchasesService';
+import { usePurchasesStore } from '@/stores/purchasesStore';
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -17,17 +20,22 @@ import { useAppTheme } from '@/theme/ThemeProvider';
 const GRACE_OPTIONS = [3, 5, 8, 10];
 
 function SectionLabel({ label }: { label: string }) {
+  const { locale } = useI18n();
   return (
     <AppText variant="small" weight="semibold" muted style={styles.sectionLabel}>
-      {label.toUpperCase()}
+      {label.toLocaleUpperCase(locale === 'tr' ? 'tr-TR' : 'en-US').replace('FLİP2FOCUS', 'FLIP2FOCUS')}
     </AppText>
   );
 }
 
 export default function SettingsScreen() {
   const { colors } = useAppTheme();
+  const { t: tr, locale } = useI18n();
   const settings = useSettingsStore();
   const screenTime = useScreenTimeStore();
+  // Purchase entry points only exist when RevenueCat is configured (re-evaluated once init has finished).
+  const entitlementLoaded = usePurchasesStore((s) => s.entitlementLoaded);
+  const purchasesReady = __DEV__ || (entitlementLoaded && isPurchasesConfigured());
 
   useFocusEffect(
     useCallback(() => {
@@ -50,22 +58,22 @@ export default function SettingsScreen() {
     }
     if (status === 'denied') {
       Alert.alert(
-        'Notifications are off',
-        'Enable notifications in Settings so Flip2Focus can tell you when a focus session or break finishes.',
+        tr('settings.notifications.off.title'),
+        tr('settings.notifications.off.body'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Open Settings', onPress: () => Linking.openSettings() },
+          { text: tr('common.cancel'), style: 'cancel' },
+          { text: tr('common.openSettings'), onPress: () => Linking.openSettings() },
         ],
       );
       return;
     }
     Alert.alert(
-      'Stay on track',
-      'Flip2Focus only sends a notification when a focus session or break finishes.',
+      tr('settings.notifications.ask.title'),
+      tr('settings.notifications.ask.body'),
       [
-        { text: 'Not now', style: 'cancel' },
+        { text: tr('common.notNow'), style: 'cancel' },
         {
-          text: 'Enable',
+          text: tr('common.enable'),
           onPress: async () => {
             const result = await requestNotificationPermission();
             settings.setNotificationsEnabled(result === 'granted');
@@ -81,108 +89,133 @@ export default function SettingsScreen() {
     settings.setGracePeriodSeconds(next);
   };
 
+  const languageSubtitle =
+    settings.language === 'auto'
+      ? `${tr('settings.language.auto')} · ${tr(`settings.language.${locale}`)}`
+      : tr(`settings.language.${settings.language}`);
+
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const buildNumber = Constants.expoConfig?.ios?.buildNumber ?? '1';
 
   return (
     <Screen scroll>
       <AppText variant="headline" weight="bold" style={styles.title}>
-        Settings
+        {tr('settings.title')}
       </AppText>
 
       {revoked ? (
         <Banner
           style={styles.banner}
-          title="Screen Time access is off"
-          message="Re-enable Focus Mode Access to keep blocking your selected apps."
-          actionLabel="Open Blocked Apps"
+          title={tr('settings.screenTime.title')}
+          message={tr('settings.screenTime.message')}
+          actionLabel={tr('settings.screenTime.action')}
           onPress={() => router.push('/settings/blocked-apps')}
         />
       ) : null}
 
-      <SectionLabel label="Focus" />
+      <SectionLabel label={tr('settings.section.focus')} />
       <Card style={styles.card}>
         <SettingsRow
           icon="apps.iphone"
-          label="Blocked Apps"
-          subtitle={`${screenTime.blockedAppCount} app${screenTime.blockedAppCount === 1 ? '' : 's'} selected`}
+          label={tr('settings.blockedApps')}
+          subtitle={tr('apps.selected', { count: screenTime.blockedAppCount })}
           onPress={() => router.push('/settings/blocked-apps')}
           showChevron
         />
         <Divider />
         <SettingsRow
           icon="clock.fill"
-          label="Default Focus Duration"
-          subtitle={`${settings.defaultDurationMinutes} min`}
+          label={tr('settings.defaultDuration')}
+          subtitle={tr('dur.min', { n: settings.defaultDurationMinutes })}
           onPress={() => settings.setDefaultDuration(settings.defaultDurationMinutes === 25 ? 50 : 25)}
           showChevron
         />
         <Divider />
         <SettingsRow
           icon="hourglass"
-          label="Grace Period"
-          subtitle={`${settings.gracePeriodSeconds}s to place phone back down`}
+          label={tr('settings.gracePeriod')}
+          subtitle={tr('settings.gracePeriod.subtitle', { seconds: settings.gracePeriodSeconds })}
           onPress={cycleGracePeriod}
           showChevron
         />
       </Card>
 
-      <SectionLabel label="Experience" />
+      <SectionLabel label={tr('settings.section.experience')} />
       <Card style={styles.card}>
         <SettingsRow
+          icon="globe"
+          label={tr('settings.language')}
+          subtitle={languageSubtitle}
+          onPress={() => router.push('/settings/language')}
+          showChevron
+        />
+        <Divider />
+        <SettingsRow
           icon="paintbrush.fill"
-          label="Appearance"
-          subtitle={settings.appearance === 'system' ? 'System' : settings.appearance === 'light' ? 'Light' : 'Dark'}
+          label={tr('settings.appearance')}
+          subtitle={tr(`settings.appearance.${settings.appearance}`)}
           onPress={() => router.push('/settings/appearance')}
           showChevron
         />
         <Divider />
         <SettingsRow
           icon="hand.tap.fill"
-          label="Haptics"
+          label={tr('settings.haptics')}
           right={<ThemedSwitch value={settings.hapticsEnabled} onValueChange={settings.setHapticsEnabled} />}
         />
         <Divider />
         <SettingsRow
           icon="speaker.wave.2.fill"
-          label="Sounds"
+          label={tr('settings.sounds')}
           right={<ThemedSwitch value={settings.soundsEnabled} onValueChange={settings.setSoundsEnabled} />}
         />
         <Divider />
         <SettingsRow
           icon="bell.fill"
-          label="Notifications"
+          label={tr('settings.notifications')}
           right={<ThemedSwitch value={settings.notificationsEnabled} onValueChange={toggleNotifications} />}
         />
       </Card>
 
-      <SectionLabel label="Flip2Focus Pro" />
+      {purchasesReady ? (
+        <>
+          <SectionLabel label={tr('settings.section.pro')} />
+          <Card style={styles.card}>
+            <SettingsRow icon="crown.fill" label={tr('settings.upgrade')} onPress={() => router.push('/paywall')} showChevron />
+            <Divider />
+            <SettingsRow
+              icon="arrow.clockwise"
+              label={tr('settings.restore')}
+              onPress={() => router.push({ pathname: '/paywall', params: { restore: '1' } })}
+              showChevron
+            />
+          </Card>
+        </>
+      ) : null}
+
+      <SectionLabel label={tr('settings.section.general')} />
       <Card style={styles.card}>
-        <SettingsRow icon="crown.fill" label="Upgrade to Pro" onPress={() => router.push('/paywall')} showChevron />
-        <Divider />
         <SettingsRow
-          icon="arrow.clockwise"
-          label="Restore Purchases"
-          onPress={() => router.push({ pathname: '/paywall', params: { restore: '1' } })}
+          icon="play.circle.fill"
+          label={tr('settings.replayOnboarding')}
+          subtitle={tr('settings.replayOnboarding.subtitle')}
+          onPress={() => router.push('/onboarding/flow')}
           showChevron
         />
-      </Card>
-
-      <SectionLabel label="General" />
-      <Card style={styles.card}>
-        <SettingsRow icon="questionmark.circle.fill" label="How Flip2Focus Works" onPress={() => router.push('/settings/help')} showChevron />
         <Divider />
-        <SettingsRow icon="hand.raised.fill" label="Privacy Policy" onPress={() => router.push('/settings/about')} showChevron />
+        <SettingsRow icon="questionmark.circle.fill" label={tr('settings.howItWorks')} onPress={() => router.push('/settings/help')} showChevron />
         <Divider />
-        <SettingsRow icon="doc.text.fill" label="Terms of Use" onPress={() => router.push('/settings/about')} showChevron />
+        <SettingsRow icon="hand.raised.fill" label={tr('settings.privacy')} onPress={() => router.push('/settings/about')} showChevron />
         <Divider />
-        <SettingsRow icon="lifepreserver.fill" label="Help & Support" onPress={() => router.push('/settings/help')} showChevron />
+        <SettingsRow icon="doc.text.fill" label={tr('settings.terms')} onPress={() => router.push('/settings/about')} showChevron />
         <Divider />
-        <SettingsRow icon="info.circle.fill" label="About Flip2Focus" onPress={() => router.push('/settings/about')} showChevron />
+        <SettingsRow icon="lifepreserver.fill" label={tr('settings.support')} onPress={() => router.push('/settings/help')} showChevron />
+        <Divider />
+        <SettingsRow icon="info.circle.fill" label={tr('settings.about')} onPress={() => router.push('/settings/about')} showChevron />
       </Card>
 
       <AppText variant="small" muted center style={styles.version}>
-        Flip2Focus v{version} ({buildNumber})
+        {tr('settings.version', { version, build: buildNumber })}
       </AppText>
     </Screen>
   );

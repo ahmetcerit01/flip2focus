@@ -21,12 +21,20 @@ public class Flip2FocusScreenTimeModule: Module {
       await ScreenTimeController.shared.selectedCount()
     }
 
-    AsyncFunction("startShielding") { (sessionId: String, endsAt: Double) in
+    AsyncFunction("startShielding") { (sessionId: String, endsAt: Double) -> String in
       await ScreenTimeController.shared.startShielding(sessionId: sessionId, endsAt: endsAt)
     }
 
     AsyncFunction("stopShielding") { (sessionId: String?) in
       await ScreenTimeController.shared.stopShielding()
+    }
+
+    AsyncFunction("resetAllShields") { () in
+      await ScreenTimeController.shared.resetAllShields()
+    }
+
+    AsyncFunction("getShieldState") { () -> [String: Any] in
+      await ScreenTimeController.shared.shieldState()
     }
 
     AsyncFunction("isShieldingActive") { () -> Bool in

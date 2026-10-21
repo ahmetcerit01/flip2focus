@@ -6,6 +6,7 @@ import Purchases, {
   type PurchasesPackage,
 } from 'react-native-purchases';
 
+import { t } from '@/i18n';
 import { PRO_ENTITLEMENT_ID, REVENUECAT_IOS_API_KEY } from '@/config/purchases';
 
 let configured = false;
@@ -57,7 +58,9 @@ export async function purchasePackage(pkg: PurchasesPackage): Promise<PurchaseOu
   } catch (err) {
     const purchasesError = err as PurchasesError;
     if (purchasesError.userCancelled) return { kind: 'cancelled' };
-    return { kind: 'error', message: purchasesError.message ?? 'Purchase failed. Please try again.' };
+    // RevenueCat/StoreKit messages are English-only; log them, show the localized generic text.
+    console.warn('[purchases] purchase failed:', purchasesError.message);
+    return { kind: 'error', message: t('paywall.error.purchase') };
   }
 }
 
@@ -67,13 +70,14 @@ export type RestoreOutcome =
   | { kind: 'error'; message: string };
 
 export async function restorePurchases(): Promise<RestoreOutcome> {
-  if (!isPurchasesConfigured()) return { kind: 'error', message: 'Purchases are not available right now.' };
+  if (!isPurchasesConfigured()) return { kind: 'error', message: t('paywall.error.unavailable') };
   try {
     const info = await Purchases.restorePurchases();
     const isPro = customerInfoHasPro(info);
     return isPro ? { kind: 'success', isPro } : { kind: 'nothingToRestore' };
   } catch (err) {
     const purchasesError = err as PurchasesError;
-    return { kind: 'error', message: purchasesError.message ?? 'Restore failed. Please try again.' };
+    console.warn('[purchases] restore failed:', purchasesError.message);
+    return { kind: 'error', message: t('paywall.error.restore') };
   }
 }

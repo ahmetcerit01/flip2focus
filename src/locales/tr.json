@@ -1,0 +1,5 @@
+{
+  "CFBundleDisplayName": "Flip2Focus",
+  "NSUserNotificationsUsageDescription": "Flip2Focus, bir odak seansı ya da mola bittiğinde sana haber verir.",
+  "NSMotionUsageDescription": "Flip2Focus, odak seansını başlatabilmek için iPhone’unun hareket sensörlerini yalnızca telefonun ekranı aşağı bakacak şekilde durduğunu algılamak amacıyla kullanır. Hareket verileri cihazından çıkmaz."
+}

@@ -2,14 +2,15 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Icon } from '@/components/ui/Icon';
-import { formatTimeOfDay } from '@/lib/format';
+import { useI18n } from '@/i18n';
+import { formatMinutes } from '@/i18n/durations';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import type { FocusSession } from '@/types/session';
 
 export function SessionRow({ session }: { session: FocusSession }) {
   const { colors } = useAppTheme();
+  const { t: tr, formatTimeOfDay } = useI18n();
   const completed = session.status === 'COMPLETED';
-  const minutes = Math.round(session.focusedSeconds / 60);
 
   return (
     <View style={styles.row}>
@@ -28,10 +29,10 @@ export function SessionRow({ session }: { session: FocusSession }) {
       <View style={styles.textWrap}>
         <AppText weight="medium">{formatTimeOfDay(session.startedAt)}</AppText>
         <AppText variant="small" muted style={{ marginTop: 2 }}>
-          {completed ? 'Completed' : 'Interrupted'}
+          {completed ? tr('session.completed') : tr('session.interrupted')}
         </AppText>
       </View>
-      <AppText weight="semibold">{minutes} min</AppText>
+      <AppText weight="semibold">{formatMinutes(tr, session.focusedSeconds)}</AppText>
     </View>
   );
 }

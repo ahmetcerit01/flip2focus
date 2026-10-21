@@ -12,10 +12,9 @@ export default function OnboardingLayout() {
       }}
     >
       <Stack.Screen name="splash" />
-      <Stack.Screen name="value" />
+      <Stack.Screen name="flow" options={{ gestureEnabled: false }} />
       <Stack.Screen name="screentime" />
       <Stack.Screen name="screentime-denied" />
-      <Stack.Screen name="tutorial" />
     </Stack>
   );
 }

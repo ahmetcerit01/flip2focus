@@ -6,12 +6,14 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { useI18n } from '@/i18n';
 import { formatClock } from '@/lib/format';
 import { useFocusStore } from '@/stores/focusStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 export default function BreakScreen() {
   const { colors } = useAppTheme();
+  const { t: tr } = useI18n();
   const isBreakActive = useFocusStore((s) => s.isBreakActive);
   const breakEndsAt = useFocusStore((s) => s.breakEndsAt);
   const [now, setNow] = useState(0);
@@ -54,17 +56,17 @@ export default function BreakScreen() {
           <Icon name="leaf.fill" size={30} color={colors.accentMint} />
         </View>
         <AppText variant="title" weight="bold" style={{ marginTop: 20 }}>
-          Break Time
+          {tr('break.title')}
         </AppText>
         <AppText variant="display" weight="bold" style={styles.timer}>
           {formatClock(remaining)}
         </AppText>
         <AppText secondary center>
-          Stretch. Walk. Breathe.
+          {tr('break.hint')}
         </AppText>
       </View>
 
-      <Button label="Skip Break" variant="secondary" onPress={skip} />
+      <Button label={tr('break.skip')} variant="secondary" onPress={skip} />
     </Screen>
   );
 }

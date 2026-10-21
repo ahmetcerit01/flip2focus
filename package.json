@@ -8,8 +8,11 @@
     "ios": "expo run:ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "doctor": "expo-doctor",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "release:check": "node scripts/release-check.mjs",
+    "audit:strings": "node scripts/audit-hardcoded-strings.mjs"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -31,6 +34,7 @@
     "expo-symbols": "~57.0.2",
     "expo-system-ui": "~57.0.2",
     "flip2focus-screen-time": "file:./modules/flip2focus-screen-time",
+    "lottie-react-native": "~7.3.8",
     "react": "19.2.3",
     "react-native": "0.86.2",
     "react-native-gesture-handler": "~2.32.0",
@@ -49,6 +53,7 @@
     "expo-build-properties": "~57.0.7",
     "expo-doctor": "^1.13.5",
     "patch-package": "^8.0.1",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   }
 }

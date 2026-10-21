@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Flip2Focus";
+"NSUserNotificationsUsageDescription" = "Flip2Focus notifies you when a focus session or break finishes.";
+"NSMotionUsageDescription" = "Flip2Focus uses your iPhone’s motion sensors only to detect when the phone is lying face down, so a focus session can start. Motion data never leaves your device.";

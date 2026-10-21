@@ -12,8 +12,28 @@ This file lists every manual external action required before submission. Do not 
 - ShieldConfiguration extension target
 
 ## Family Controls
-- Enable the **Family Controls** capability for the main app target in the Apple Developer portal.
-- Request the **Family Controls (Distribution)** entitlement from Apple (com.apple.developer.family-controls) — this requires a manual request via Apple's entitlement request form; approval is not instant and is required before App Store distribution (not required for development/simulator builds signed with a personal team, but IS required before TestFlight/App Store distribution).
+- [ ] Enable the **Family Controls** capability for the main app App ID in Apple Developer → Certificates, Identifiers & Profiles.
+- [ ] Enable the same capability for both Screen Time extension App IDs.
+- [ ] Create/enable the App Group on all three App IDs.
+- [ ] The Account Holder must request **Family Controls (Distribution)** permission from Apple. Apple states this is required before TestFlight/App Store distribution; development provisioning can work before approval.
+- [ ] If using the Capability Requests tab, confirm the request reaches **Assigned** and that provisioning support includes App Store distribution.
+- [ ] After approval, regenerate/download provisioning profiles for the app and both extensions.
+- [ ] Open the project in Xcode and confirm the Team is set for all three targets.
+- [ ] Create a signed archive and verify the embedded distribution entitlements before uploading to TestFlight.
+
+### Exact Apple Developer sequence
+
+1. Sign in with the Apple Developer **Account Holder** account.
+2. Open **Certificates, Identifiers & Profiles → Identifiers**.
+3. Register the main App ID `com.ahmetcerit.flip2focus` and enable Family Controls.
+4. Register the extension IDs below and enable Family Controls for each.
+5. Register the App Group `group.com.ahmetcerit.flip2focus` and attach it to all three IDs.
+6. Open **Capability Requests → Family Controls** and submit the distribution request.
+7. Wait for the status to become **Assigned**.
+8. Regenerate provisioning profiles for the app and extensions.
+9. Set the real Team ID in Xcode and archive a Release build.
+
+Apple’s official documentation: https://developer.apple.com/documentation/familycontrols/requesting-the-family-controls-entitlement
 
 ## Extension identifiers
 - `com.ahmetcerit.flip2focus.DeviceActivityMonitor` (DeviceActivityMonitor extension)
@@ -33,13 +53,13 @@ This file lists every manual external action required before submission. Do not 
 - Entitlement identifier used in code: `pro`.
 
 ## Privacy Policy URL
-NEEDS URL — placeholder, not yet provided.
+NEEDS URL — placeholder, not yet provided. Set `EXPO_PUBLIC_PRIVACY_POLICY_URL` at build time (read in `src/config/legal.ts`); until then the paywall link shows "not available" and the build is NOT submittable (guideline 3.1.2). Also enter it in App Store Connect.
 
 ## Terms of Use URL
-NEEDS URL — placeholder, not yet provided.
+Paywall defaults to Apple's standard EULA; override with `EXPO_PUBLIC_TERMS_OF_USE_URL` if you use a custom EULA (and then set it in App Store Connect too).
 
-## Support URL
-NEEDS URL — placeholder, not yet provided.
+## Support URL / e-mail
+NEEDS URL — not yet provided. Set `EXPO_PUBLIC_SUPPORT_URL` (and optionally `EXPO_PUBLIC_SUPPORT_EMAIL`) at build time; Help/About show the links only when set. Run `npm run release:check` before any App Store build — it lists every missing production value and exits 1 while required ones are unset.
 
 ## App Privacy (App Store Connect questionnaire notes)
 - App collects no account data, no analytics SDK in v1.

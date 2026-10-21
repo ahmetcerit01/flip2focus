@@ -1,20 +1,25 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ActiveFocusView } from '@/components/focus/ActiveFocusView';
 import { AppText } from '@/components/ui/AppText';
 import { Icon } from '@/components/ui/Icon';
-import { Screen } from '@/components/ui/Screen';
-import { FocusOrb } from '@/components/focus/FocusOrb';
-import { WaveBackground } from '@/components/focus/WaveBackground';
+import { useI18n } from '@/i18n';
 import { formatClock } from '@/lib/format';
 import { usePickupDetector } from '@/services/motion/usePickupDetector';
 import { useFocusStore } from '@/stores/focusStore';
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
-import { useDarkTheme } from '@/theme/ThemeProvider';
+import { focusColors } from '@/theme/focusTokens';
 
-export default function ActiveFocusScreen() {
-  const { colors } = useDarkTheme();
+export default function ActiveFocusRoute() {
+  const { visualTest, animate } = useLocalSearchParams<{ visualTest?: string; animate?: string }>();
+  if (__DEV__ && visualTest === '1') return <ActiveFocusVisualTest animated={animate === '1'} />;
+  return <ActiveFocusScreen />;
+}
+
+function ActiveFocusScreen() {
+  const { t: tr } = useI18n();
   const [now, setNow] = useState(0);
   const [screenFocused, setScreenFocused] = useState(false);
 
@@ -79,7 +84,7 @@ export default function ActiveFocusScreen() {
   }, [phase, graceEndsAt]);
 
   if (!activeSession || now === 0) {
-    return <Screen forceDark />;
+    return <View style={styles.blank} />;
   }
 
   const isFree = activeSession.mode === 'FREE';
@@ -87,150 +92,60 @@ export default function ActiveFocusScreen() {
     ? Math.floor((now - activeSession.startedAt) / 1000)
     : Math.max(0, Math.ceil(((activeSession.targetEndAt ?? now) - now) / 1000));
 
-  const orbProgress =
-    !isFree && activeSession.plannedSeconds
-      ? Math.min(1, Math.max(0, (now - activeSession.startedAt) / (activeSession.plannedSeconds * 1000)))
-      : null;
-
   const handleEndSession = () => {
     useFocusStore.getState().endSessionManually();
   };
 
   return (
-    <Screen forceDark padded={false} contentContainerStyle={styles.container}>
-      <WaveBackground />
-
-      <View style={styles.pillWrap}>
-        <View style={[styles.pill, { backgroundColor: colors.surface }]}>
-          <View style={[styles.dot, { backgroundColor: colors.accentLime }]} />
-          <AppText variant="small" weight="medium">
-            Focus Mode
-          </AppText>
-        </View>
-      </View>
-
-      <View style={styles.center}>
-        <AppText variant="timer" weight="bold" style={styles.timer}>
-          {formatClock(displaySeconds)}
-        </AppText>
-        <AppText secondary center style={styles.supportText}>
-          {isFree ? 'Stay as long as you need.' : 'Stay focused. Great things take time.'}
-        </AppText>
-
-        <View style={styles.orbWrap}>
-          <FocusOrb progress={orbProgress} />
-        </View>
-      </View>
-
-      <View style={styles.footer}>
-        <View style={[styles.blockedCard, { backgroundColor: colors.surface }]}>
-          <View style={[styles.blockedIconWrap, { backgroundColor: colors.surfaceRaised }]}>
-            <Icon name="shield.fill" size={15} color={colors.accentMint} />
-          </View>
-          <View style={styles.blockedTextWrap}>
-            <AppText variant="small" weight="medium">
-              Blocked Apps
+    <ActiveFocusView
+      timeLabel={formatClock(displaySeconds)}
+      subtitle={isFree ? tr('focus.subtitle.free') : tr('focus.subtitle.timed')}
+      blockedApps={{ kind: 'count', count: blockedAppCount }}
+      onEndSession={handleEndSession}
+      overlay={
+        phase === 'grace' ? (
+          <View style={styles.graceOverlay}>
+            <Icon name="hand.raised.fill" size={32} color={focusColors.warning} />
+            <AppText variant="title" weight="semibold" color={focusColors.text} style={{ marginTop: 16 }}>
+              {tr('focus.grace.title')}
             </AppText>
-            <AppText variant="caption" muted>
-              {blockedAppCount > 0
-                ? `${blockedAppCount} app${blockedAppCount === 1 ? '' : 's'} shielded this session`
-                : 'No apps selected'}
+            <AppText center color={focusColors.subtitle} style={styles.graceSubtitle}>
+              {tr('focus.grace.body', { seconds: graceRemaining })}
             </AppText>
+            <Pressable onPress={handleEndSession} style={styles.graceEndButton}>
+              <AppText color={focusColors.subtitle}>{tr('focus.grace.end')}</AppText>
+            </Pressable>
           </View>
-        </View>
+        ) : null
+      }
+    />
+  );
+}
 
-        <Pressable onPress={handleEndSession} style={styles.endButton}>
-          <AppText weight="medium" secondary>
-            End Session
-          </AppText>
-          <Icon name="chevron.right" size={13} color={colors.textMuted} />
-        </Pressable>
-      </View>
-
-      {phase === 'grace' ? (
-        <View style={[styles.graceOverlay, { backgroundColor: 'rgba(8,13,16,0.94)' }]}>
-          <Icon name="hand.raised.fill" size={32} color={colors.warning} />
-          <AppText variant="title" weight="semibold" style={{ marginTop: 16 }}>
-            Picked up
-          </AppText>
-          <AppText secondary center style={styles.graceSubtitle}>
-            Place your phone face down again within {graceRemaining}s to keep focusing.
-          </AppText>
-          <Pressable onPress={handleEndSession} style={styles.graceEndButton}>
-            <AppText secondary>End session instead</AppText>
-          </Pressable>
-        </View>
-      ) : null}
-    </Screen>
+/**
+ * Dev-only deterministic render of Screen 5 for screenshot comparison against
+ * docs/ui-reference.png. Open with:
+ *   xcrun simctl openurl booted "flip2focus://focus/active?visualTest=1"
+ * (append &animate=1 to play the scene instead of freezing it).
+ * Touches no store and runs no session logic.
+ */
+function ActiveFocusVisualTest({ animated }: { animated: boolean }) {
+  const { t: tr } = useI18n();
+  return (
+    <ActiveFocusView
+      timeLabel="24:36"
+      subtitle={tr('focus.subtitle.timed')}
+      blockedApps={{ kind: 'glyphs', apps: ['instagram', 'tiktok', 'youtube', 'x', 'reddit'], overflow: 3 }}
+      onEndSession={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      animated={animated}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingTop: 16,
-    paddingBottom: 28,
-    paddingHorizontal: 24,
-  },
-  pillWrap: {
-    alignItems: 'center',
-  },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  center: {
-    alignItems: 'center',
+  blank: {
     flex: 1,
-    justifyContent: 'center',
-  },
-  timer: {
-    letterSpacing: 1,
-  },
-  supportText: {
-    marginTop: 10,
-    lineHeight: 20,
-    paddingHorizontal: 24,
-  },
-  orbWrap: {
-    marginTop: 40,
-  },
-  footer: {
-    gap: 14,
-  },
-  blockedCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 16,
-    padding: 12,
-  },
-  blockedIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  blockedTextWrap: {
-    flex: 1,
-  },
-  endButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 46,
+    backgroundColor: focusColors.backgroundTop,
   },
   graceOverlay: {
     position: 'absolute',
@@ -241,6 +156,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
+    backgroundColor: focusColors.graceOverlay,
   },
   graceSubtitle: {
     marginTop: 10,

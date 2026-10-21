@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 
+import { isTimedSessionExpired, resolveManualEnd } from '@/features/focus/sessionOutcome';
 import {
   finalizeSession,
   getActiveSession,
+  insertSimulatedCompletedSession,
   startSession as repoStartSession,
 } from '@/features/focus/sessionRepository';
 import { haptics } from '@/services/haptics';
@@ -12,7 +14,12 @@ import {
   scheduleBreakCompleteNotification,
   scheduleFocusCompleteNotification,
 } from '@/services/notifications/notificationsService';
-import { startShielding, stopShielding } from '@/services/screenTime/screenTimeService';
+import {
+  getScreenTimeAuthorizationStatus,
+  getShieldState,
+  startShielding,
+  stopShielding,
+} from '@/services/screenTime/screenTimeService';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useStatsStore } from '@/stores/statsStore';
 import type { FocusSession, SessionMode } from '@/types/session';
@@ -33,6 +40,11 @@ interface FocusState {
 
 interface FocusActions {
   reconcileOnLaunch: () => Promise<void>;
+  /** Re-checks persisted state after the app returns to the foreground. */
+  reconcileOnForeground: () => Promise<void>;
+  devCompleteCurrentSession: () => Promise<FocusSession | null>;
+  devInterruptCurrentSession: () => Promise<FocusSession | null>;
+  devSimulateCompletion: (minutes: number) => Promise<FocusSession>;
   startFocusSession: (input: {
     plannedSeconds: number | null;
     mode: SessionMode;
@@ -59,6 +71,27 @@ async function finishSession(
   return finalized;
 }
 
+/**
+ * Keeps the OS-level shield consistent with the persisted session: clears an
+ * orphaned shield (session ended while the app was dead) and re-applies it if
+ * the system dropped it during an active, shield-enabled session.
+ */
+async function reconcileShield(active: FocusSession | null): Promise<void> {
+  const shield = await getShieldState();
+  if (!active) {
+    if (shield.active) await stopShielding();
+    return;
+  }
+  if (active.blockedAppCount > 0 && !shield.active) {
+    const auth = await getScreenTimeAuthorizationStatus();
+    if (auth === 'approved') {
+      await startShielding(active.id, active.targetEndAt ?? Date.now() + OPEN_ENDED_MS);
+    }
+  }
+}
+
+const OPEN_ENDED_MS = 365 * 24 * 60 * 60 * 1000;
+
 export const useFocusStore = create<FocusState & FocusActions>()((set, get) => ({
   activeSession: null,
   phase: 'idle',
@@ -71,21 +104,86 @@ export const useFocusStore = create<FocusState & FocusActions>()((set, get) => (
   reconcileOnLaunch: async () => {
     const active = await getActiveSession();
     if (!active) {
+      await reconcileShield(null);
       set({ hydrated: true });
       return;
     }
-    if (active.mode === 'TIMED' && active.targetEndAt != null && active.targetEndAt <= Date.now()) {
+    if (isTimedSessionExpired(active, Date.now())) {
       const finalized = await finishSession(active, 'COMPLETED', active.plannedSeconds ?? active.focusedSeconds);
       set({ activeSession: null, phase: 'idle', lastFinishedSession: finalized, hydrated: true });
       return;
     }
+    await reconcileShield(active);
     set({ activeSession: active, phase: 'active', hydrated: true });
   },
 
+  reconcileOnForeground: async () => {
+    const { activeSession, phase } = get();
+    if (activeSession && phase !== 'idle') {
+      if (isTimedSessionExpired(activeSession, Date.now())) {
+        await get().checkForAutoCompletion();
+        return;
+      }
+      await reconcileShield(activeSession);
+      return;
+    }
+    if (!activeSession) {
+      const persisted = await getActiveSession();
+      if (persisted) {
+        await get().reconcileOnLaunch();
+        return;
+      }
+      await reconcileShield(null);
+    }
+  },
+
+  devCompleteCurrentSession: async () => {
+    if (!__DEV__) return null;
+    const { activeSession } = get();
+    if (!activeSession) return null;
+    const finalized = await finishSession(
+      activeSession,
+      'COMPLETED',
+      activeSession.plannedSeconds ?? Math.max(60, Math.floor((Date.now() - activeSession.startedAt) / 1000)),
+    );
+    set({ activeSession: null, phase: 'idle', graceEndsAt: null, lastFinishedSession: finalized });
+    useStatsStore.getState().refresh();
+    return finalized;
+  },
+
+  devInterruptCurrentSession: async () => {
+    if (!__DEV__) return null;
+    const { activeSession } = get();
+    if (!activeSession) return null;
+    const elapsed = Math.max(0, Math.floor((Date.now() - activeSession.startedAt) / 1000));
+    const finalized = await finishSession(activeSession, 'INTERRUPTED', elapsed);
+    set({ activeSession: null, phase: 'idle', graceEndsAt: null, lastFinishedSession: finalized });
+    useStatsStore.getState().refresh();
+    return finalized;
+  },
+
+  devSimulateCompletion: async (minutes) => {
+    if (!__DEV__) throw new Error('devSimulateCompletion is development-only');
+    const session = await insertSimulatedCompletedSession(minutes);
+    set({ lastFinishedSession: session });
+    useStatsStore.getState().refresh();
+    return session;
+  },
+
   startFocusSession: async ({ plannedSeconds, mode, blockedAppCount }) => {
-    const session = await repoStartSession({ plannedSeconds, mode, blockedAppCount });
-    if (blockedAppCount > 0) {
-      await startShielding(session.id, session.targetEndAt ?? Date.now() + 365 * 24 * 60 * 60 * 1000);
+    // Never start a second session on top of a running one (double flip, double tap).
+    const running = get().activeSession ?? (await getActiveSession());
+    if (running) {
+      if (get().activeSession == null) set({ activeSession: running, phase: 'active' });
+      return running;
+    }
+    let shieldedCount = 0;
+    if (blockedAppCount > 0 && (await getScreenTimeAuthorizationStatus()) === 'approved') {
+      shieldedCount = blockedAppCount;
+    }
+    const session = await repoStartSession({ plannedSeconds, mode, blockedAppCount: shieldedCount });
+    if (shieldedCount > 0) {
+      await startShielding(session.id, session.targetEndAt ?? Date.now() + OPEN_ENDED_MS);
     }
     if (session.targetEndAt) {
       await scheduleFocusCompleteNotification(session.targetEndAt);
@@ -109,10 +207,7 @@ export const useFocusStore = create<FocusState & FocusActions>()((set, get) => (
   endSessionManually: async () => {
     const { activeSession } = get();
     if (!activeSession) return;
-    const elapsedSeconds = Math.floor((Date.now() - activeSession.startedAt) / 1000);
-    const reachedTarget = activeSession.targetEndAt != null && Date.now() >= activeSession.targetEndAt;
-    const status = reachedTarget ? 'COMPLETED' : 'INTERRUPTED';
-    const focusedSeconds = reachedTarget ? activeSession.plannedSeconds ?? elapsedSeconds : elapsedSeconds;
+    const { status, focusedSeconds } = resolveManualEnd(activeSession, Date.now());
     const finalized = await finishSession(activeSession, status, focusedSeconds);
     set({ activeSession: null, phase: 'idle', graceEndsAt: null, lastFinishedSession: finalized });
     useStatsStore.getState().refresh();

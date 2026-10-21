@@ -18,7 +18,7 @@ raise "Main app target not found" unless main_target
 
 BUNDLE_ID_PREFIX = 'com.ahmetcerit.flip2focus'
 DEPLOYMENT_TARGET = '16.4'
-DEVELOPMENT_TEAM = ENV['FLIP2FOCUS_DEVELOPMENT_TEAM'] || ''
+DEVELOPMENT_TEAM = ENV['FLIP2FOCUS_DEVELOPMENT_TEAM'] || '2J56XX8UHL'
 SHARED_SOURCE = File.join(__dir__, '..', 'modules', 'flip2focus-screen-time', 'ios', 'Flip2FocusShared.swift')
 
 def configure_common_build_settings(target, bundle_id, entitlements_relative_path)

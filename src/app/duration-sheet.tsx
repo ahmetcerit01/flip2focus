@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useI18n } from '@/i18n';
 import { AppText } from '@/components/ui/AppText';
 import { GradientButton } from '@/components/ui/GradientButton';
 import { Icon } from '@/components/ui/Icon';
@@ -9,11 +10,13 @@ import { useDurationSelectionStore } from '@/stores/durationSelectionStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 const STEP = 5;
-const MIN_MINUTES = 10;
+/** DeviceActivity cannot schedule shorter intervals, so the OS could not auto-lift the shield. */
+const MIN_MINUTES = 15;
 const MAX_MINUTES = 180;
 
 export default function DurationSheetScreen() {
   const { colors, radius } = useAppTheme();
+  const { t: tr } = useI18n();
   const customMinutes = useDurationSelectionStore((s) => s.customMinutes);
   const setCustomMinutes = useDurationSelectionStore((s) => s.setCustomMinutes);
   const select = useDurationSelectionStore((s) => s.select);
@@ -33,10 +36,10 @@ export default function DurationSheetScreen() {
   return (
     <Screen contentContainerStyle={styles.container}>
       <AppText variant="title" weight="semibold" center>
-        Custom Duration
+        {tr('duration.title')}
       </AppText>
       <AppText secondary center style={styles.subtitle}>
-        Choose how long this focus session should run.
+        {tr('duration.subtitle')}
       </AppText>
 
       <View style={styles.stepperRow}>
@@ -48,7 +51,7 @@ export default function DurationSheetScreen() {
             {customMinutes}
           </AppText>
           <AppText muted variant="small">
-            minutes
+            {tr('duration.minutes')}
           </AppText>
         </View>
         <Pressable onPress={() => adjust(STEP)} style={stepperStyle}>
@@ -56,7 +59,7 @@ export default function DurationSheetScreen() {
         </Pressable>
       </View>
 
-      <GradientButton label="Set Duration" onPress={confirm} style={styles.cta} />
+      <GradientButton label={tr('duration.set')} onPress={confirm} style={styles.cta} />
     </Screen>
   );
 }

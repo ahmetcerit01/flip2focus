@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
+import { useI18n } from '@/i18n';
 import { GradientButton } from '@/components/ui/GradientButton';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
@@ -11,11 +12,23 @@ import {
   presentBlockedAppsPicker,
   requestScreenTimeAuthorization,
 } from '@/services/screenTime/screenTimeService';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { useDarkTheme } from '@/theme/ThemeProvider';
 
 const CARD_BG = '#171D21';
 
+/**
+ * Last onboarding step: mark complete and return to Home. dismissTo pops back
+ * to an existing Home (onboarding replayed from Settings) or replaces this
+ * screen with it on first run.
+ */
+function finishOnboarding() {
+  useSettingsStore.getState().completeOnboarding();
+  router.dismissTo('/(tabs)/home');
+}
+
 export default function ScreenTimeSetupScreen() {
+  const { t: tr } = useI18n();
   const { colors } = useDarkTheme();
   const [authorized, setAuthorized] = useState(false);
   const [requesting, setRequesting] = useState(false);
@@ -64,14 +77,14 @@ export default function ScreenTimeSetupScreen() {
 
   const appRowLabel =
     selectedCount == null
-      ? 'Choose apps to block'
-      : `${selectedCount} app${selectedCount === 1 ? '' : 's'} selected`;
+      ? tr('onb.screentime.choose')
+      : tr('apps.selected', { count: selectedCount });
 
   return (
     <Screen forceDark padded={false} contentContainerStyle={styles.safeArea}>
       <View style={styles.headlineBlock}>
-        <Text style={styles.headline}>Focus starts{'\n'}with fewer distractions</Text>
-        <Text style={styles.body}>Allow permissions and choose apps{'\n'}to block during focus sessions.</Text>
+        <Text style={styles.headline} adjustsFontSizeToFit numberOfLines={3} minimumFontScale={0.75}>{tr('onb.screentime.headline')}</Text>
+        <Text style={styles.body}>{tr('onb.screentime.body')}</Text>
       </View>
 
       <View style={styles.cardsWrap}>
@@ -82,8 +95,8 @@ export default function ScreenTimeSetupScreen() {
                 <Icon name="shield.fill" size={18} color={colors.accentBlue} />
               </View>
               <View style={styles.cardTextWrap}>
-                <Text style={styles.cardTitle}>Allow Focus Mode Access</Text>
-                <Text style={styles.cardSubtitle}>Required to block apps{'\n'}and track sessions</Text>
+                <Text style={styles.cardTitle} numberOfLines={2}>{tr('onb.screentime.allow.title')}</Text>
+                <Text style={styles.cardSubtitle}>{tr('onb.screentime.allow.subtitle')}</Text>
               </View>
               {authorized ? (
                 <View style={styles.checkBadge}>
@@ -97,15 +110,15 @@ export default function ScreenTimeSetupScreen() {
         </Animated.View>
 
         <Animated.View entering={FadeInUp.delay(220).duration(500)}>
-          <Text style={styles.sectionLabel}>Block distracting apps</Text>
+          <Text style={styles.sectionLabel}>{tr('onb.screentime.section')}</Text>
           <Pressable onPress={handleAppListTap} disabled={opening}>
             <View style={styles.card}>
               <View style={[styles.iconWrap, { backgroundColor: 'rgba(97,217,194,0.14)' }]}>
                 <Icon name="apps.iphone" size={18} color={colors.accentMint} />
               </View>
               <View style={styles.cardTextWrap}>
-                <Text style={styles.cardTitle}>{appRowLabel}</Text>
-                <Text style={styles.cardSubtitle}>Uses Apple&apos;s picker — we never see which apps</Text>
+                <Text style={styles.cardTitle} numberOfLines={2}>{appRowLabel}</Text>
+                <Text style={styles.cardSubtitle}>{tr('onb.screentime.pickerNote')}</Text>
               </View>
               {selectedCount != null && selectedCount > 0 ? (
                 <View style={[styles.checkBadge, { backgroundColor: colors.accentLime }]}>
@@ -120,7 +133,7 @@ export default function ScreenTimeSetupScreen() {
       </View>
 
       <Animated.View entering={FadeInDown.delay(400).duration(500)} style={styles.footer}>
-        <GradientButton label="Continue" onPress={() => router.push('/onboarding/tutorial')} height={58} radius={19} />
+        <GradientButton label={tr('common.continue')} onPress={finishOnboarding} height={58} radius={19} />
       </Animated.View>
     </Screen>
   );

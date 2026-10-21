@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { t } from '@/i18n';
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -45,8 +47,8 @@ async function scheduleAt(id: string, title: string, body: string, fireAtMs: num
 export function scheduleFocusCompleteNotification(targetEndAt: number): Promise<string | null> {
   return scheduleAt(
     FOCUS_COMPLETE_ID,
-    'Focus session complete',
-    'Nice work — you stayed focused. Tap to see your summary.',
+    t('notif.focusDone.title'),
+    t('notif.focusDone.body'),
     targetEndAt,
   );
 }
@@ -56,7 +58,7 @@ export function cancelFocusCompleteNotification(): Promise<void> {
 }
 
 export function scheduleBreakCompleteNotification(targetEndAt: number): Promise<string | null> {
-  return scheduleAt(BREAK_COMPLETE_ID, 'Break complete', 'Time to get back to it.', targetEndAt);
+  return scheduleAt(BREAK_COMPLETE_ID, t('notif.breakDone.title'), t('notif.breakDone.body'), targetEndAt);
 }
 
 export function cancelBreakCompleteNotification(): Promise<void> {

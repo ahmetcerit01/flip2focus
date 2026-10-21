@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useI18n } from '@/i18n';
 import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -8,21 +9,22 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import type { AppearancePreference } from '@/theme/tokens';
 
-const OPTIONS: { value: AppearancePreference; label: string; icon: 'circle.lefthalf.filled' | 'sun.max.fill' | 'moon.fill' }[] = [
-  { value: 'system', label: 'System', icon: 'circle.lefthalf.filled' },
-  { value: 'light', label: 'Light', icon: 'sun.max.fill' },
-  { value: 'dark', label: 'Dark', icon: 'moon.fill' },
+const OPTIONS: { value: AppearancePreference; icon: 'circle.lefthalf.filled' | 'sun.max.fill' | 'moon.fill' }[] = [
+  { value: 'system', icon: 'circle.lefthalf.filled' },
+  { value: 'light', icon: 'sun.max.fill' },
+  { value: 'dark', icon: 'moon.fill' },
 ];
 
 export default function AppearanceScreen() {
   const { colors } = useAppTheme();
+  const { t: tr } = useI18n();
   const appearance = useSettingsStore((s) => s.appearance);
   const setAppearance = useSettingsStore((s) => s.setAppearance);
 
   return (
     <Screen>
       <AppText variant="headline" weight="bold" style={styles.title}>
-        Appearance
+        {tr('settings.appearance')}
       </AppText>
       <Card style={styles.card}>
         {OPTIONS.map((opt, i) => {
@@ -34,7 +36,7 @@ export default function AppearanceScreen() {
                   <Icon name={opt.icon} size={18} color={colors.accentBlue} />
                 </View>
                 <AppText weight="medium" style={styles.label}>
-                  {opt.label}
+                  {tr(`settings.appearance.${opt.value}`)}
                 </AppText>
                 {active ? <Icon name="checkmark" size={18} color={colors.accentBlue} /> : null}
               </Pressable>

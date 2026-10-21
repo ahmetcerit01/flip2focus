@@ -8,18 +8,22 @@ import { AppText } from '@/components/ui/AppText';
 import { GradientButton } from '@/components/ui/GradientButton';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/config/legal';
+import { openLink } from '@/lib/openLink';
+import { renewalDisclosure, trialLengthText } from '@/features/entitlement/paywallCopy';
+import { proFeatures } from '@/features/entitlement/proFeatures';
+import { useI18n } from '@/i18n';
 import { isPurchasesConfigured, purchasePackage, restorePurchases } from '@/services/purchases/purchasesService';
 import { usePurchasesStore } from '@/stores/purchasesStore';
 import { useDarkTheme } from '@/theme/ThemeProvider';
 
 const crown = require('@/assets/branding/pro-crown.png');
 
-const FEATURES = [
-  'Unlimited focus sessions',
-  'Free Focus & Custom durations',
-  'Full session history',
-  'Priority support',
-];
+/** Always leaves the paywall, even when it was opened without a back stack. */
+function closePaywall() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
 
 export default function PaywallScreen() {
   const { colors, radius } = useDarkTheme();
@@ -27,10 +31,14 @@ export default function PaywallScreen() {
   const { offering, offeringLoaded, flowState, setFlowState, refreshEntitlement } = usePurchasesStore();
   const [selectedIdentifier, setSelectedIdentifier] = useState<string | null>(null);
 
+  const { t: tr } = useI18n();
+  const features = proFeatures(tr).map((f) => f.title);
   const packages = offering?.availablePackages ?? [];
   const defaultPackage = packages.find((p) => p.packageType === 'ANNUAL') ?? packages[0] ?? null;
   const selectedPackage: PurchasesPackage | null =
     packages.find((p) => p.identifier === selectedIdentifier) ?? defaultPackage;
+
+  const trial = trialLengthText(tr, selectedPackage?.product.introPrice);
 
   const handlePurchase = async () => {
     if (!selectedPackage) return;
@@ -39,9 +47,9 @@ export default function PaywallScreen() {
     setFlowState('idle');
     if (outcome.kind === 'success') {
       await refreshEntitlement();
-      router.back();
+      closePaywall();
     } else if (outcome.kind === 'error') {
-      Alert.alert('Purchase failed', outcome.message);
+      Alert.alert(tr('paywall.purchaseFailed'), outcome.message);
     }
   };
 
@@ -51,13 +59,13 @@ export default function PaywallScreen() {
     setFlowState('idle');
     if (outcome.kind === 'success') {
       await refreshEntitlement();
-      Alert.alert('Welcome back', 'Your Flip2Focus Pro access has been restored.', [
-        { text: 'OK', onPress: () => router.back() },
+      Alert.alert(tr('paywall.welcomeBackTitle'), tr('paywall.welcomeBackBody'), [
+        { text: tr('common.ok'), onPress: () => closePaywall() },
       ]);
     } else if (outcome.kind === 'nothingToRestore') {
-      Alert.alert('Nothing to restore', "We couldn't find a previous Flip2Focus Pro purchase for this Apple ID.");
+      Alert.alert(tr('paywall.nothingTitle'), tr('paywall.nothingBody'));
     } else {
-      Alert.alert('Restore failed', outcome.message);
+      Alert.alert(tr('paywall.restoreFailed'), outcome.message);
     }
   };
 
@@ -71,10 +79,12 @@ export default function PaywallScreen() {
   }, [params.restore]);
 
   const busy = flowState !== 'idle';
+  const purchasesAvailable = isPurchasesConfigured();
+  const setDevProOverride = usePurchasesStore((s) => s.setDevProOverride);
 
   return (
     <Screen forceDark scroll contentContainerStyle={styles.container}>
-      <Pressable onPress={() => router.back()} style={styles.closeButton} hitSlop={10}>
+      <Pressable onPress={() => closePaywall()} style={styles.closeButton} hitSlop={10}>
         <Icon name="xmark" size={16} color={colors.textMuted} />
       </Pressable>
 
@@ -84,12 +94,12 @@ export default function PaywallScreen() {
           Flip2Focus <AppText variant="headline" weight="bold" color={colors.accentBlue}>Pro</AppText>
         </AppText>
         <AppText secondary center style={styles.subtitle}>
-          Unlock your full potential.
+          {tr('paywall.tagline')}
         </AppText>
       </View>
 
       <View style={styles.features}>
-        {FEATURES.map((f) => (
+        {features.map((f) => (
           <View key={f} style={styles.featureRow}>
             <Icon name="checkmark.circle.fill" size={16} color={colors.accentMint} />
             <AppText color={colors.text}>{f}</AppText>
@@ -100,8 +110,7 @@ export default function PaywallScreen() {
       {!isPurchasesConfigured() ? (
         <View style={[styles.notConfigured, { borderRadius: radius.md, borderColor: colors.border }]}>
           <AppText variant="small" muted center>
-            Purchases aren&apos;t configured in this build yet. See STORE_SETUP.md for the RevenueCat API key and
-            product IDs still needed.
+            {tr('paywall.notConfigured')}
           </AppText>
         </View>
       ) : !offeringLoaded ? (
@@ -109,7 +118,7 @@ export default function PaywallScreen() {
       ) : !offering || offering.availablePackages.length === 0 ? (
         <View style={[styles.notConfigured, { borderRadius: radius.md, borderColor: colors.border }]}>
           <AppText variant="small" muted center>
-            No subscription plans are available right now. Please try again later.
+            {tr('paywall.noPlans')}
           </AppText>
         </View>
       ) : (
@@ -132,17 +141,17 @@ export default function PaywallScreen() {
               >
                 {isAnnual ? (
                   <View style={[styles.badge, { backgroundColor: colors.accentLime }]}>
-                    <AppText variant="caption" weight="semibold" color="#06090B">
-                      Best Value
+                    <AppText variant="caption" weight="semibold" color="#06090B" numberOfLines={1}>
+                      {tr('paywall.bestValue')}
                     </AppText>
                   </View>
                 ) : null}
-                <AppText weight="semibold">{pkg.packageType === 'ANNUAL' ? 'Yearly' : 'Monthly'}</AppText>
-                <AppText variant="title" weight="bold" style={{ marginTop: 4 }}>
+                <AppText weight="semibold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{isAnnual ? tr('paywall.yearly') : tr('paywall.monthly')}</AppText>
+                <AppText variant="title" weight="bold" style={{ marginTop: 4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {pkg.product.priceString}
                 </AppText>
                 <AppText variant="caption" muted>
-                  {pkg.packageType === 'ANNUAL' ? '/ year' : '/ month'}
+                  {isAnnual ? tr('paywall.perYear') : tr('paywall.perMonth')}
                 </AppText>
               </Pressable>
             );
@@ -150,37 +159,92 @@ export default function PaywallScreen() {
         </View>
       )}
 
-      <GradientButton
-        label={selectedPackage ? 'Start Pro Trial' : 'Continue'}
-        onPress={handlePurchase}
-        disabled={!selectedPackage || busy}
-        loading={flowState === 'purchasing'}
-        style={styles.cta}
-      />
-      <AppText variant="small" muted center style={styles.trialNote}>
-        3 days free, cancel anytime.
-      </AppText>
-
-      <Pressable onPress={handleRestore} disabled={busy} style={styles.restoreButton}>
-        {flowState === 'restoring' ? (
-          <ActivityIndicator color={colors.textMuted} />
-        ) : (
-          <AppText variant="small" secondary>
-            Restore Purchases
+      {selectedPackage ? (
+        <>
+          <GradientButton
+            label={trial ? tr('paywall.ctaTrial') : tr('paywall.ctaSubscribe')}
+            onPress={handlePurchase}
+            disabled={busy}
+            loading={flowState === 'purchasing'}
+            style={styles.cta}
+          />
+          <AppText variant="small" muted center style={styles.trialNote}>
+            {renewalDisclosure(tr, {
+              priceString: selectedPackage.product.priceString,
+              annual: selectedPackage.packageType === 'ANNUAL',
+              trial,
+            })}
           </AppText>
-        )}
-      </Pressable>
+          <AppText variant="caption" muted center style={styles.manageNote}>
+            {tr('paywall.manageHint')}
+          </AppText>
+        </>
+      ) : (
+        <>
+          {/* No dead CTA for users: only a loading placeholder, or (dev builds) the disabled state. */}
+          {(purchasesAvailable && !offeringLoaded) || __DEV__ ? (
+            <GradientButton
+              label={purchasesAvailable && !offeringLoaded ? tr('paywall.loading') : tr('paywall.unavailable')}
+              onPress={() => {}}
+              disabled
+              style={styles.cta}
+            />
+          ) : null}
+          {__DEV__ ? (
+            <GradientButton
+              label="DEV — Unlock Pro"
+              onPress={() => {
+                setDevProOverride('pro');
+                closePaywall();
+              }}
+              style={styles.devButton}
+            />
+          ) : null}
+        </>
+      )}
+
+      {__DEV__ || !selectedPackage ? (
+        <Pressable onPress={closePaywall} style={styles.restoreButton}>
+          <AppText variant="small" secondary>
+            {tr('paywall.continueFree')}
+          </AppText>
+        </Pressable>
+      ) : null}
+
+      {purchasesAvailable ? (
+        <Pressable onPress={handleRestore} disabled={busy} style={styles.restoreButton}>
+          {flowState === 'restoring' ? (
+            <ActivityIndicator color={colors.textMuted} />
+          ) : (
+            <AppText variant="small" secondary>
+              {tr('paywall.restore')}
+            </AppText>
+          )}
+        </Pressable>
+      ) : null}
 
       <View style={styles.legalRow}>
-        <AppText variant="caption" muted>
-          Terms of Use
-        </AppText>
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={() => openLink(TERMS_OF_USE_URL, tr('paywall.linkUnavailable'))}
+        >
+          <AppText variant="caption" muted style={styles.link}>
+            {tr('paywall.terms')}
+          </AppText>
+        </Pressable>
         <AppText variant="caption" muted>
           ·
         </AppText>
-        <AppText variant="caption" muted>
-          Privacy Policy
-        </AppText>
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={() => openLink(PRIVACY_POLICY_URL, tr('paywall.linkUnavailable'))}
+        >
+          <AppText variant="caption" muted style={styles.link}>
+            {tr('paywall.privacy')}
+          </AppText>
+        </Pressable>
       </View>
     </Screen>
   );
@@ -244,8 +308,17 @@ const styles = StyleSheet.create({
   cta: {
     marginTop: 28,
   },
+  devButton: {
+    marginTop: 12,
+  },
   trialNote: {
     marginTop: 10,
+  },
+  manageNote: {
+    marginTop: 8,
+  },
+  link: {
+    textDecorationLine: 'underline',
   },
   restoreButton: {
     marginTop: 20,

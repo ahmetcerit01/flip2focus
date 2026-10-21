@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
+import { useI18n } from '@/i18n';
 import { HeroGlow } from '@/components/onboarding/HeroGlow';
 import { TopographicWaves } from '@/components/onboarding/TopographicWaves';
 import { Screen } from '@/components/ui/Screen';
@@ -15,10 +16,11 @@ const heroArt = require('@/assets/branding/flip-phone-hero.png');
 const AUTO_ADVANCE_MS = 3400;
 
 function goNext() {
-  router.replace('/onboarding/value');
+  router.replace('/onboarding/flow');
 }
 
 export default function SplashScreen() {
+  const { t: tr } = useI18n();
   const { width: screenWidth } = useWindowDimensions();
   const heroWidth = screenWidth * 0.82;
 
@@ -52,8 +54,8 @@ export default function SplashScreen() {
           </View>
 
           <Animated.View entering={FadeInDown.delay(500).duration(700)} style={styles.taglineWrap}>
-            <Text style={styles.taglineStrong}>Flip down.</Text>
-            <Text style={styles.taglineSoft}>Tune out. Get it done.</Text>
+            <Text style={styles.taglineStrong}>{tr('onb.splash.strong')}</Text>
+            <Text style={styles.taglineSoft}>{tr('onb.splash.soft')}</Text>
           </Animated.View>
         </View>
       </Pressable>

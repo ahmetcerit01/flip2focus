@@ -32,13 +32,13 @@ export function GradientButton({ label, onPress, disabled, loading, style, icon,
           ) : icon ? (
             <View style={styles.balancedRow}>
               <View style={styles.balanceSpacer} />
-              <AppText weight="semibold" color="#06090B" style={styles.labelCentered}>
+              <AppText weight="semibold" color="#06090B" style={styles.labelCentered} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {label}
               </AppText>
               <View style={styles.iconSlot}>{icon}</View>
             </View>
           ) : (
-            <AppText weight="semibold" color="#06090B" style={styles.label}>
+            <AppText weight="semibold" color="#06090B" style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {label}
             </AppText>
           )}
