@@ -5,6 +5,7 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { trialLengthText } from '@/features/entitlement/paywallCopy';
 import { useI18n } from '@/i18n';
 import type { T } from '@/i18n/types';
+import { selectPlanPackages } from '@/services/purchases/planPackages';
 import { isPurchasesConfigured, purchasePackage, restorePurchases } from '@/services/purchases/purchasesService';
 import { usePurchasesStore } from '@/stores/purchasesStore';
 
@@ -50,7 +51,7 @@ export function useOnboardingPaywall() {
     usePurchasesStore.getState().loadOffering();
   }, []);
 
-  const packages = (offering?.availablePackages ?? []).filter((p) => p.packageType !== 'LIFETIME').slice(0, 2);
+  const packages = selectPlanPackages(offering?.availablePackages);
   const fallback = packages.find((p) => p.packageType === 'ANNUAL') ?? packages[0] ?? null;
   const selected = packages.find((p) => p.identifier === selectedId) ?? fallback;
   const trial = freeTrialLabel(tr, selected);
@@ -80,7 +81,12 @@ export function useOnboardingPaywall() {
       await refreshEntitlement();
       return 'purchased';
     }
-    if (outcome.kind === 'error') Alert.alert(tr('paywall.purchaseFailed'), outcome.message);
+    if (outcome.kind === 'pending') Alert.alert(tr('paywall.pendingTitle'), tr('paywall.pendingBody'));
+    else if (outcome.kind === 'notActive') {
+      await refreshEntitlement();
+      Alert.alert(tr('paywall.notActiveTitle'), tr('paywall.notActiveBody'));
+    } else if (outcome.kind === 'error') Alert.alert(tr('paywall.purchaseFailed'), outcome.message);
+    // 'cancelled' stays silent; in every non-success case the user remains on the step and can tap "Not now".
     return 'stay';
   };
 

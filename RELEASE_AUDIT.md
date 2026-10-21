@@ -318,3 +318,29 @@ Not: i18n değişiklikleri çoğu ekran dosyasına dağıldığı için grup 1/2
 **Disk (read-only analiz, silme yapılmadı):** Veri biriminde 412 MB boş. En büyük kalemler: `/Library/Developer/CoreSimulator` 77 GB (iOS 18.0, 18.3.1, 26.2 runtime'ları ≈ 23,7 GB disk imajı + cryptex/cache), `~/Library/Application Support` 26 GB (Claude 12 GB, Google, Code, Steam…), `~/.gradle` 11 GB, `~/Library/Caches` 4,4 GB, DerivedData 3,6 GB, `~/.cache` 1,6 GB. Önerilen yeniden oluşturulabilir temizlik listesi sohbet raporunda; onay bekleniyor. Not: Bir App Store Connect abonelik anahtarı (`.p8`) `/tmp` içinde duruyor — gizli dosya, dokunulmadı; güvenli yere taşınması/RevenueCat'e yüklenip silinmesi önerilir.
 
 **Commit hazırlığı:** Tek commit ("MVP + i18n + release prep"), `ss/` hariç, 140 dosya (5 silme, 51 değişiklik, 84 yeni), gizli dosya adı yok, içerik taraması (`appl_`, `sk_`, özel anahtar) temiz. Henüz commit edilmedi; onay bekleniyor.
+
+---
+
+## 16. Yerel imzasız Release build (2026-10-22)
+
+- `xcodebuild -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO` → **BUILD SUCCEEDED**; derleme sırasında boş alan en düşük ~6 GB, hata/uyarı yok (proje kodunda).
+- Swift hedefleri derlendi: `Flip2FocusScreenTime` (modül, `ScreenTimeController.swift` yeni 15 dk mantığı dahil), `Flip2FocusMonitor` (DeviceActivityMonitor), `Flip2FocusShield` (ShieldConfiguration). Pakette `PlugIns/Flip2FocusMonitor.appex` (`com.apple.deviceactivity.monitor-extension`) ve `Flip2FocusShield.appex` (`com.apple.ManagedSettingsUI.shield-configuration-service`) var; `en.lproj` + `tr.lproj` var.
+- Release paketinde (`main.jsbundle`) "DEV — Unlock Pro", "Developer Tools", "Motion Diagnostics", "Force Pro/Free", "Dev only" **yok**. Yalnızca korumalı, ulaşılamaz ölü kod izleri kalır (`devProOverride`, `insertSimulatedCompletedSession`, `resetAllShields`).
+- RevenueCat anahtarı yokken Release'te onboarding ilerleme çubuğu 6 segment (Pro adımı yok) — simülatörde görüntü alındı; adımları tek tek geçip Screen Time'a düşüşü dokunma otomasyonu olmadığı için sürülmedi.
+- Entitlements (kaynak dosyalar): üç hedefte `com.apple.developer.family-controls` + App Group `group.com.ahmetcerit.flip2focus`; ana uygulamada ayrıca `aps-environment=development`. İmzasız build'de gömülü entitlement doğrulanamaz. **Dağıtım ("Store") profili yok** — yalnızca 3 geliştirme profili.
+- Fiziksel cihazda doğrulanan hiçbir özellik yok.
+
+---
+
+## 17. RevenueCat kod incelemesi ve sağlamlaştırma (2026-10-22)
+
+Kod seviyesinde yapılanlar (gerçek ürün/anahtar olmadan **çalıştırılıp doğrulanmadı**; yalnızca birim testi, tsc, eslint):
+- **Premium yalnızca doğrulanmış entitlement ile:** `purchasePackage` artık "çağrı döndü" diye başarı saymaz; `customerInfo.entitlements.active['pro']` aktifse `success`, değilse `notActive` (kullanıcıya "Restore'u dene" mesajı, paywall kapanmaz, premium açılmaz). Onboarding de aynı sonuca bağlı. Restore da yalnızca aktif entitlement varsa başarı sayar.
+- **Hata sınıflandırması** (`purchaseErrors.ts`, saf ve testli): iptal (sessiz), bekleyen/Ask to Buy (bilgi mesajı, başarı değil), ağ/çevrimdışı/zaman aşımı (ağ mesajı), zaten satın alınmış (Restore yönlendirmesi), satın alma kapalı, ürün/mağaza sorunu; hepsi EN/TR yerelleştirilmiş, SDK'nın İngilizce mesajı kullanıcıya gösterilmez.
+- **Ürünler yüklenemediğinde:** paywall "plan yok" mesajı + **Tekrar dene** düğmesi (`loadOffering` yeniden dener); sahte plan/fiyat yok.
+- **Fiyatlar:** yalnızca aylık ve yıllık paketler (`planPackages.ts`) gösterilir, her biri bir kez; fiyat `product.priceString` (StoreKit/RevenueCat) — kodda sabit fiyat/ID yok. Haftalık/ömür boyu/özel paketler yanlış etiketlenmesin diye elenir. Gerçek ürünlerle görsel doğrulama **yapılmadı**.
+- **Süre dolumu:** entitlement dinleyicisi + uygulama öne gelince yenileme (önceden vardı); çevrimdışıyken SDK önbelleği kullanılır. Pro → Free geçişi aynı store'dan yayılır.
+- **Yarış durumu düzeltildi:** açılışta ilk entitlement okuması bitmeden Pro kullanıcı paywall'a yönlendirilebiliyordu; `ensureEntitlementLoaded()` seans başlatma ve Home süre seçiminde bekler.
+- **Akışlar:** Onboarding → satın alma → `leaveOnboarding` → Screen Time kurulumu → Home (kod incelemesi); Home'dan paywall → başarıda `router.back`. Ayarlar'da Pro kullanıcıya "Pro'ya yükselt" satırı gizlenir, "Restore" kalır.
+- Testler: 35/35 (yeni: hata sınıflandırma + paket seçimi).
+- **Doğrulanmadı:** gerçek sandbox satın alma/iptal/restore/ask-to-buy/süre dolumu, App Store Connect ürünleri, RevenueCat offering/entitlement kimliği (`pro`). Cihaz gerekli.

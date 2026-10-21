@@ -7,6 +7,7 @@ import { endOfLocalDayMillis, localDateKey, startOfLocalDayMillis } from '@/lib/
 import { durationSelectionToPlannedSeconds, useDurationSelectionStore } from '@/stores/durationSelectionStore';
 import { useFocusStore } from '@/stores/focusStore';
 import { getEffectiveIsPro } from '@/features/entitlement/effectiveEntitlement';
+import { usePurchasesStore } from '@/stores/purchasesStore';
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
 import type { SessionMode } from '@/types/session';
 
@@ -29,6 +30,8 @@ export function useStartSession() {
     try {
       const { kind, customMinutes } = useDurationSelectionStore.getState();
       const { plannedSeconds, mode } = override ?? durationSelectionToPlannedSeconds(kind, customMinutes);
+      // A Pro user must never be bounced to the paywall because the first entitlement read hasn't finished.
+      await usePurchasesStore.getState().ensureEntitlementLoaded();
       const isPro = getEffectiveIsPro();
 
       if (!override && (kind === 'free' || kind === 'custom') && !isPro) {

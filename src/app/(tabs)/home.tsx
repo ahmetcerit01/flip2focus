@@ -14,13 +14,14 @@ import { Icon } from '@/components/ui/Icon';
 import { Atmosphere } from '@/components/world/Atmosphere';
 import { useI18n } from '@/i18n';
 import type { T } from '@/i18n/types';
-import { useEffectiveIsPro } from '@/features/entitlement/effectiveEntitlement';
+import { getEffectiveIsPro, useEffectiveIsPro } from '@/features/entitlement/effectiveEntitlement';
 import { useStartSession } from '@/features/focus/useStartSession';
 import { buildMissions } from '@/features/home/homeMissions';
 import { haptics } from '@/services/haptics';
 import { useFlipToStartDetector } from '@/services/motion/useFlipToStartDetector';
 import { useDurationSelectionStore, type DurationKind } from '@/stores/durationSelectionStore';
 import { useFocusStore } from '@/stores/focusStore';
+import { usePurchasesStore } from '@/stores/purchasesStore';
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useStatsStore } from '@/stores/statsStore';
@@ -94,9 +95,10 @@ export default function HomeScreen() {
   const flipEnabled = isFocused && !activeSession && !starting;
   useFlipToStartDetector(() => attemptStart(), flipEnabled);
 
-  const handleSelectDuration = (kind: DurationKind) => {
+  const handleSelectDuration = async (kind: DurationKind) => {
     haptics.selection();
-    if ((kind === 'free' || kind === 'custom') && !isPro) {
+    await usePurchasesStore.getState().ensureEntitlementLoaded();
+    if ((kind === 'free' || kind === 'custom') && !getEffectiveIsPro()) {
       router.push('/paywall');
       return;
     }

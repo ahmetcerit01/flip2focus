@@ -10,6 +10,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/config/legal';
 import { openLink } from '@/lib/openLink';
+import { selectPlanPackages } from '@/services/purchases/planPackages';
 import { renewalDisclosure, trialLengthText } from '@/features/entitlement/paywallCopy';
 import { proFeatures } from '@/features/entitlement/proFeatures';
 import { useI18n } from '@/i18n';
@@ -33,7 +34,8 @@ export default function PaywallScreen() {
 
   const { t: tr } = useI18n();
   const features = proFeatures(tr).map((f) => f.title);
-  const packages = offering?.availablePackages ?? [];
+  // Only the monthly and yearly plans are sold; prices come straight from StoreKit via RevenueCat.
+  const packages = selectPlanPackages(offering?.availablePackages);
   const defaultPackage = packages.find((p) => p.packageType === 'ANNUAL') ?? packages[0] ?? null;
   const selectedPackage: PurchasesPackage | null =
     packages.find((p) => p.identifier === selectedIdentifier) ?? defaultPackage;
@@ -48,9 +50,15 @@ export default function PaywallScreen() {
     if (outcome.kind === 'success') {
       await refreshEntitlement();
       closePaywall();
+    } else if (outcome.kind === 'pending') {
+      Alert.alert(tr('paywall.pendingTitle'), tr('paywall.pendingBody'));
+    } else if (outcome.kind === 'notActive') {
+      await refreshEntitlement();
+      Alert.alert(tr('paywall.notActiveTitle'), tr('paywall.notActiveBody'));
     } else if (outcome.kind === 'error') {
       Alert.alert(tr('paywall.purchaseFailed'), outcome.message);
     }
+    // 'cancelled': the user backed out of the Apple sheet — stay on the paywall silently.
   };
 
   const handleRestore = async () => {
@@ -115,15 +123,20 @@ export default function PaywallScreen() {
         </View>
       ) : !offeringLoaded ? (
         <ActivityIndicator style={styles.loader} color={colors.accentBlue} />
-      ) : !offering || offering.availablePackages.length === 0 ? (
+      ) : packages.length === 0 ? (
         <View style={[styles.notConfigured, { borderRadius: radius.md, borderColor: colors.border }]}>
           <AppText variant="small" muted center>
             {tr('paywall.noPlans')}
           </AppText>
+          <Pressable onPress={() => usePurchasesStore.getState().loadOffering()} style={styles.retry} hitSlop={8}>
+            <AppText variant="small" weight="semibold" color={colors.accentBlue}>
+              {tr('paywall.retry')}
+            </AppText>
+          </Pressable>
         </View>
       ) : (
         <View style={styles.plans}>
-          {offering.availablePackages.map((pkg) => {
+          {packages.map((pkg) => {
             const active = selectedPackage?.identifier === pkg.identifier;
             const isAnnual = pkg.packageType === 'ANNUAL';
             return (
@@ -312,6 +325,10 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   trialNote: {
+    marginTop: 10,
+  },
+  retry: {
+    alignItems: 'center',
     marginTop: 10,
   },
   manageNote: {

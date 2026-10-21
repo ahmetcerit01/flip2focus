@@ -6,7 +6,8 @@ import Purchases, {
   type PurchasesPackage,
 } from 'react-native-purchases';
 
-import { t } from '@/i18n';
+import { t, type TKey } from '@/i18n';
+import { classifyPurchaseError, type PurchaseFailure } from '@/services/purchases/purchaseErrors';
 import { PRO_ENTITLEMENT_ID, REVENUECAT_IOS_API_KEY } from '@/config/purchases';
 
 let configured = false;
@@ -47,25 +48,43 @@ export function addCustomerInfoListener(listener: (info: CustomerInfo) => void):
 }
 
 export type PurchaseOutcome =
-  | { kind: 'success'; isPro: boolean }
+  /** Purchase went through AND the `pro` entitlement is active — the only outcome that unlocks Pro. */
+  | { kind: 'success' }
   | { kind: 'cancelled' }
+  /** Ask to Buy / deferred payment: neither a failure nor a success. */
+  | { kind: 'pending' }
+  /** Store charged/confirmed but the `pro` entitlement is not active (misconfigured offering, sync lag). */
+  | { kind: 'notActive' }
   | { kind: 'error'; message: string };
 
+const PURCHASE_MESSAGE: Record<PurchaseFailure, TKey> = {
+  cancelled: 'paywall.error.purchase',
+  pending: 'paywall.error.purchase',
+  network: 'paywall.error.network',
+  alreadyPurchased: 'paywall.error.alreadyPurchased',
+  notAllowed: 'paywall.error.notAllowed',
+  unavailable: 'paywall.error.productUnavailable',
+  other: 'paywall.error.purchase',
+};
+
 export async function purchasePackage(pkg: PurchasesPackage): Promise<PurchaseOutcome> {
+  if (!isPurchasesConfigured()) return { kind: 'error', message: t('paywall.error.unavailable') };
   try {
     const { customerInfo } = await Purchases.purchasePackage(pkg);
-    return { kind: 'success', isPro: customerInfoHasPro(customerInfo) };
+    // Premium is granted only from a confirmed, active entitlement — never from "the call returned".
+    return customerInfoHasPro(customerInfo) ? { kind: 'success' } : { kind: 'notActive' };
   } catch (err) {
-    const purchasesError = err as PurchasesError;
-    if (purchasesError.userCancelled) return { kind: 'cancelled' };
-    // RevenueCat/StoreKit messages are English-only; log them, show the localized generic text.
-    console.warn('[purchases] purchase failed:', purchasesError.message);
-    return { kind: 'error', message: t('paywall.error.purchase') };
+    const failure = classifyPurchaseError(err);
+    if (failure === 'cancelled') return { kind: 'cancelled' };
+    if (failure === 'pending') return { kind: 'pending' };
+    // RevenueCat/StoreKit messages are English-only; log them, show the localized text.
+    console.warn('[purchases] purchase failed:', (err as PurchasesError)?.message);
+    return { kind: 'error', message: t(PURCHASE_MESSAGE[failure]) };
   }
 }
 
 export type RestoreOutcome =
-  | { kind: 'success'; isPro: boolean }
+  | { kind: 'success' }
   | { kind: 'nothingToRestore' }
   | { kind: 'error'; message: string };
 
@@ -73,11 +92,10 @@ export async function restorePurchases(): Promise<RestoreOutcome> {
   if (!isPurchasesConfigured()) return { kind: 'error', message: t('paywall.error.unavailable') };
   try {
     const info = await Purchases.restorePurchases();
-    const isPro = customerInfoHasPro(info);
-    return isPro ? { kind: 'success', isPro } : { kind: 'nothingToRestore' };
+    return customerInfoHasPro(info) ? { kind: 'success' } : { kind: 'nothingToRestore' };
   } catch (err) {
-    const purchasesError = err as PurchasesError;
-    console.warn('[purchases] restore failed:', purchasesError.message);
-    return { kind: 'error', message: t('paywall.error.restore') };
+    const failure = classifyPurchaseError(err);
+    console.warn('[purchases] restore failed:', (err as PurchasesError)?.message);
+    return { kind: 'error', message: t(failure === 'network' ? 'paywall.error.network' : 'paywall.error.restore') };
   }
 }

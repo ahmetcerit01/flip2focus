@@ -11,6 +11,7 @@ import { SettingsRow } from '@/components/ui/SettingsRow';
 import { ThemedSwitch } from '@/components/ui/ThemedSwitch';
 import { useI18n } from '@/i18n';
 import { getNotificationPermissionStatus, requestNotificationPermission } from '@/services/notifications/notificationsService';
+import { useEffectiveIsPro } from '@/features/entitlement/effectiveEntitlement';
 import { isPurchasesConfigured } from '@/services/purchases/purchasesService';
 import { usePurchasesStore } from '@/stores/purchasesStore';
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
@@ -35,6 +36,7 @@ export default function SettingsScreen() {
   const screenTime = useScreenTimeStore();
   // Purchase entry points only exist when RevenueCat is configured (re-evaluated once init has finished).
   const entitlementLoaded = usePurchasesStore((s) => s.entitlementLoaded);
+  const isPro = useEffectiveIsPro();
   const purchasesReady = __DEV__ || (entitlementLoaded && isPurchasesConfigured());
 
   useFocusEffect(
@@ -181,8 +183,12 @@ export default function SettingsScreen() {
         <>
           <SectionLabel label={tr('settings.section.pro')} />
           <Card style={styles.card}>
-            <SettingsRow icon="crown.fill" label={tr('settings.upgrade')} onPress={() => router.push('/paywall')} showChevron />
-            <Divider />
+            {isPro ? null : (
+              <>
+                <SettingsRow icon="crown.fill" label={tr('settings.upgrade')} onPress={() => router.push('/paywall')} showChevron />
+                <Divider />
+              </>
+            )}
             <SettingsRow
               icon="arrow.clockwise"
               label={tr('settings.restore')}

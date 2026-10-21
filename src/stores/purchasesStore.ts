@@ -27,6 +27,8 @@ interface PurchasesState {
   lastError: string | null;
   init: () => Promise<void>;
   refreshEntitlement: () => Promise<void>;
+  /** Resolves once the first entitlement read has finished, so gates never act on the pre-load "not Pro" default. */
+  ensureEntitlementLoaded: () => Promise<void>;
   loadOffering: () => Promise<void>;
   setFlowState: (state: PurchaseFlowState) => void;
   setLastError: (message: string | null) => void;
@@ -61,12 +63,18 @@ export const usePurchasesStore = create<PurchasesState>()((set, get) => ({
     }
   },
 
+  ensureEntitlementLoaded: async () => {
+    if (!isPurchasesConfigured() || get().entitlementLoaded) return;
+    await get().refreshEntitlement();
+  },
+
   loadOffering: async () => {
+    set({ offeringLoaded: false });
     try {
       const offering = await fetchCurrentOffering();
       set({ offering, offeringLoaded: true });
     } catch (err) {
-      set({ offeringLoaded: true, lastError: err instanceof Error ? err.message : String(err) });
+      set({ offering: null, offeringLoaded: true, lastError: err instanceof Error ? err.message : String(err) });
     }
   },
 
