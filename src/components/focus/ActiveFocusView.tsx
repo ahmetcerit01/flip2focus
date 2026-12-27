@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n } from '@/i18n';
+import { BLOCKED_APPS_ENABLED } from '@/config/features';
 import { BlockedAppsCard, type BlockedAppsDisplay } from '@/components/focus/BlockedAppsCard';
 import { FocusScene } from '@/components/focus/FocusScene';
 import { Icon } from '@/components/ui/Icon';
@@ -84,7 +85,7 @@ export function ActiveFocusView({
       </View>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + focusSpacing.bottomGap }]}>
-        <BlockedAppsCard display={blockedApps} />
+        {BLOCKED_APPS_ENABLED ? <BlockedAppsCard display={blockedApps} /> : null}
         <Pressable
           onPress={onEndSession}
           accessibilityRole="button"

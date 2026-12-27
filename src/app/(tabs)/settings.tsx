@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { SettingsRow } from '@/components/ui/SettingsRow';
 import { ThemedSwitch } from '@/components/ui/ThemedSwitch';
+import { BLOCKED_APPS_ENABLED } from '@/config/features';
 import { useI18n } from '@/i18n';
 import { getNotificationPermissionStatus, requestNotificationPermission } from '@/services/notifications/notificationsService';
 import { useEffectiveIsPro } from '@/features/entitlement/effectiveEntitlement';
@@ -105,7 +106,7 @@ export default function SettingsScreen() {
         {tr('settings.title')}
       </AppText>
 
-      {revoked ? (
+      {BLOCKED_APPS_ENABLED && revoked ? (
         <Banner
           style={styles.banner}
           title={tr('settings.screenTime.title')}
@@ -117,6 +118,8 @@ export default function SettingsScreen() {
 
       <SectionLabel label={tr('settings.section.focus')} />
       <Card style={styles.card}>
+        {BLOCKED_APPS_ENABLED ? (
+          <>
         <SettingsRow
           icon="apps.iphone"
           label={tr('settings.blockedApps')}
@@ -124,7 +127,9 @@ export default function SettingsScreen() {
           onPress={() => router.push('/settings/blocked-apps')}
           showChevron
         />
-        <Divider />
+            <Divider />
+          </>
+        ) : null}
         <SettingsRow
           icon="clock.fill"
           label={tr('settings.defaultDuration')}
@@ -201,14 +206,18 @@ export default function SettingsScreen() {
 
       <SectionLabel label={tr('settings.section.general')} />
       <Card style={styles.card}>
-        <SettingsRow
-          icon="play.circle.fill"
-          label={tr('settings.replayOnboarding')}
-          subtitle={tr('settings.replayOnboarding.subtitle')}
-          onPress={() => router.push('/onboarding/flow')}
-          showChevron
-        />
-        <Divider />
+        {__DEV__ ? (
+          <>
+            <SettingsRow
+              icon="play.circle.fill"
+              label={tr('settings.replayOnboarding')}
+              subtitle={tr('settings.replayOnboarding.subtitle')}
+              onPress={() => router.push('/onboarding/flow')}
+              showChevron
+            />
+            <Divider />
+          </>
+        ) : null}
         <SettingsRow icon="questionmark.circle.fill" label={tr('settings.howItWorks')} onPress={() => router.push('/settings/help')} showChevron />
         <Divider />
         <SettingsRow icon="hand.raised.fill" label={tr('settings.privacy')} onPress={() => router.push('/settings/about')} showChevron />

@@ -1,4 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
+import { BLOCKED_APPS_ENABLED } from '@/config/features';
+import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
@@ -27,7 +28,7 @@ function finishOnboarding() {
   router.dismissTo('/(tabs)/home');
 }
 
-export default function ScreenTimeSetupScreen() {
+function ScreenTimeSetupScreen() {
   const { t: tr } = useI18n();
   const { colors } = useDarkTheme();
   const [authorized, setAuthorized] = useState(false);
@@ -214,3 +215,9 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
 });
+
+/** Blocked Apps is off in Release 1.0: deep links to this route go home instead. */
+export default function GatedScreenTimeSetupScreen() {
+  if (!BLOCKED_APPS_ENABLED) return <Redirect href='/(tabs)/home' />;
+  return <ScreenTimeSetupScreen />;
+}

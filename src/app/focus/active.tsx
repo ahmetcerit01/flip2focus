@@ -8,8 +8,9 @@ import { Icon } from '@/components/ui/Icon';
 import { useI18n } from '@/i18n';
 import { formatClock } from '@/lib/format';
 import { usePickupDetector } from '@/services/motion/usePickupDetector';
+import { activeElapsedSeconds, remainingSeconds } from '@/features/focus/sessionOutcome';
+import { useEndSession } from '@/features/focus/useEndSession';
 import { useFocusStore } from '@/stores/focusStore';
-import { useScreenTimeStore } from '@/stores/screenTimeStore';
 import { focusColors } from '@/theme/focusTokens';
 
 export default function ActiveFocusRoute() {
@@ -27,7 +28,8 @@ function ActiveFocusScreen() {
   const phase = useFocusStore((s) => s.phase);
   const graceEndsAt = useFocusStore((s) => s.graceEndsAt);
   const lastFinishedSession = useFocusStore((s) => s.lastFinishedSession);
-  const blockedAppCount = useScreenTimeStore((s) => s.blockedAppCount);
+  const shieldFailure = useFocusStore((s) => s.shieldFailure);
+  const confirmEnd = useEndSession();
 
   const navigatedRef = useRef(false);
 
@@ -64,7 +66,8 @@ function ActiveFocusScreen() {
   usePickupDetector(
     () => useFocusStore.getState().enterGrace(),
     () => useFocusStore.getState().resumeFromGrace(),
-    screenFocused && phase === 'active' && !!activeSession,
+    // Stays enabled during the grace window: that is when the put-back must be detected.
+    screenFocused && (phase === 'active' || phase === 'grace') && !!activeSession,
   );
 
   const [graceRemaining, setGraceRemaining] = useState(0);
@@ -89,18 +92,20 @@ function ActiveFocusScreen() {
 
   const isFree = activeSession.mode === 'FREE';
   const displaySeconds = isFree
-    ? Math.floor((now - activeSession.startedAt) / 1000)
-    : Math.max(0, Math.ceil(((activeSession.targetEndAt ?? now) - now) / 1000));
+    ? activeElapsedSeconds(activeSession, now)
+    : (remainingSeconds(activeSession, now) ?? 0);
 
-  const handleEndSession = () => {
-    useFocusStore.getState().endSessionManually();
-  };
+  const handleEndSession = confirmEnd;
 
   return (
     <ActiveFocusView
       timeLabel={formatClock(displaySeconds)}
       subtitle={isFree ? tr('focus.subtitle.free') : tr('focus.subtitle.timed')}
-      blockedApps={{ kind: 'count', count: blockedAppCount }}
+      blockedApps={
+        shieldFailure
+          ? { kind: 'failed', reason: shieldFailure === 'notAuthorized' ? 'notAuthorized' : 'other' }
+          : { kind: 'count', count: activeSession.blockedAppCount }
+      }
       onEndSession={handleEndSession}
       overlay={
         phase === 'grace' ? (

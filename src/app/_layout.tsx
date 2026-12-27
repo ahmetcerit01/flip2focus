@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, router, usePathname, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet } from 'react-native';
@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { Screen } from '@/components/ui/Screen';
 import { useI18n } from '@/i18n';
+import { sessionLockTarget } from '@/features/focus/sessionGuard';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
 import { useFocusStore } from '@/stores/focusStore';
 import { usePurchasesStore } from '@/stores/purchasesStore';
@@ -51,6 +52,9 @@ function ForceUpdateScreen({ storeUrl }: { storeUrl: string | null }) {
 
 function RootNavigator() {
   const { ready, dbError } = useAppBootstrap();
+  const pathname = usePathname();
+  const hasSession = useFocusStore((s) => s.activeSession != null);
+  const phase = useFocusStore((s) => s.phase);
   const [update, setUpdate] = useState<{ required: boolean; storeUrl: string | null }>({ required: false, storeUrl: null });
 
   useEffect(() => {
@@ -69,6 +73,13 @@ function RootNavigator() {
     return () => sub.remove();
   }, [ready]);
 
+  // Session lock: while a focus session exists nothing but its screen is reachable.
+  useEffect(() => {
+    if (!ready || dbError) return;
+    const target = sessionLockTarget(hasSession, phase, pathname);
+    if (target) router.replace(target as Href);
+  }, [ready, dbError, hasSession, phase, pathname]);
+
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
@@ -83,6 +94,7 @@ function RootNavigator() {
       <Stack.Screen name="onboarding" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="focus/active" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="focus/paused" options={{ gestureEnabled: false }} />
       <Stack.Screen name="focus/complete" options={{ gestureEnabled: false }} />
       <Stack.Screen name="focus/interrupted" options={{ gestureEnabled: false }} />
       <Stack.Screen name="focus/break" options={{ gestureEnabled: false }} />

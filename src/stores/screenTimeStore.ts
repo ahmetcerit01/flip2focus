@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 
-import { getBlockedAppsCount, getScreenTimeAuthorizationStatus } from '@/services/screenTime/screenTimeService';
-import type { ScreenTimeAuthorizationStatus } from 'flip2focus-screen-time';
+import {
+  getBlockedAppsCount,
+  getScreenTimeAuthorizationStatus,
+  type ScreenTimeAuthorizationStatus,
+} from '@/services/screenTime/screenTimeService';
 
 interface ScreenTimeState {
   authorizationStatus: ScreenTimeAuthorizationStatus;

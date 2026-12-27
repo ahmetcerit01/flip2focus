@@ -16,7 +16,7 @@ import { proFeatures } from '@/features/entitlement/proFeatures';
 import { useI18n } from '@/i18n';
 import { isPurchasesConfigured, purchasePackage, restorePurchases } from '@/services/purchases/purchasesService';
 import { usePurchasesStore } from '@/stores/purchasesStore';
-import { useDarkTheme } from '@/theme/ThemeProvider';
+import { useAppTheme } from '@/theme/ThemeProvider';
 
 const crown = require('@/assets/branding/pro-crown.png');
 
@@ -27,7 +27,7 @@ function closePaywall() {
 }
 
 export default function PaywallScreen() {
-  const { colors, radius } = useDarkTheme();
+  const { colors, radius } = useAppTheme();
   const params = useLocalSearchParams<{ restore?: string }>();
   const { offering, offeringLoaded, flowState, setFlowState, refreshEntitlement } = usePurchasesStore();
   const [selectedIdentifier, setSelectedIdentifier] = useState<string | null>(null);
@@ -45,8 +45,7 @@ export default function PaywallScreen() {
   const handlePurchase = async () => {
     if (!selectedPackage) return;
     setFlowState('purchasing');
-    const outcome = await purchasePackage(selectedPackage);
-    setFlowState('idle');
+    const outcome = await purchasePackage(selectedPackage).finally(() => setFlowState('idle'));
     if (outcome.kind === 'success') {
       await refreshEntitlement();
       closePaywall();
@@ -63,8 +62,7 @@ export default function PaywallScreen() {
 
   const handleRestore = async () => {
     setFlowState('restoring');
-    const outcome = await restorePurchases();
-    setFlowState('idle');
+    const outcome = await restorePurchases().finally(() => setFlowState('idle'));
     if (outcome.kind === 'success') {
       await refreshEntitlement();
       Alert.alert(tr('paywall.welcomeBackTitle'), tr('paywall.welcomeBackBody'), [
@@ -82,7 +80,7 @@ export default function PaywallScreen() {
   }, []);
 
   useEffect(() => {
-    if (params.restore === '1') handleRestore();
+    if (params.restore === '1') handleRestore().catch(() => setFlowState('idle'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.restore]);
 
@@ -91,17 +89,17 @@ export default function PaywallScreen() {
   const setDevProOverride = usePurchasesStore((s) => s.setDevProOverride);
 
   return (
-    <Screen forceDark scroll contentContainerStyle={styles.container}>
+    <Screen scroll contentContainerStyle={styles.container}>
       <Pressable onPress={() => closePaywall()} style={styles.closeButton} hitSlop={10}>
         <Icon name="xmark" size={16} color={colors.textMuted} />
       </Pressable>
 
       <View style={styles.hero}>
         <Image source={crown} style={styles.crown} contentFit="contain" />
-        <AppText variant="headline" weight="bold" center style={{ marginTop: 12 }}>
+        <AppText variant="headline" weight="bold" center color={colors.text} style={{ marginTop: 12 }}>
           Flip2Focus <AppText variant="headline" weight="bold" color={colors.accentBlue}>Pro</AppText>
         </AppText>
-        <AppText secondary center style={styles.subtitle}>
+        <AppText color={colors.textSecondary} center style={styles.subtitle}>
           {tr('paywall.tagline')}
         </AppText>
       </View>
@@ -159,11 +157,11 @@ export default function PaywallScreen() {
                     </AppText>
                   </View>
                 ) : null}
-                <AppText weight="semibold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{isAnnual ? tr('paywall.yearly') : tr('paywall.monthly')}</AppText>
-                <AppText variant="title" weight="bold" style={{ marginTop: 4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                <AppText color={colors.text} weight="semibold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{isAnnual ? tr('paywall.yearly') : tr('paywall.monthly')}</AppText>
+                <AppText color={colors.text} variant="title" weight="bold" style={{ marginTop: 4 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {pkg.product.priceString}
                 </AppText>
-                <AppText variant="caption" muted>
+                <AppText variant="caption" color={colors.textSecondary}>
                   {isAnnual ? tr('paywall.perYear') : tr('paywall.perMonth')}
                 </AppText>
               </Pressable>
@@ -181,14 +179,14 @@ export default function PaywallScreen() {
             loading={flowState === 'purchasing'}
             style={styles.cta}
           />
-          <AppText variant="small" muted center style={styles.trialNote}>
+          <AppText variant="small" color={colors.textSecondary} center style={styles.trialNote}>
             {renewalDisclosure(tr, {
               priceString: selectedPackage.product.priceString,
               annual: selectedPackage.packageType === 'ANNUAL',
               trial,
             })}
           </AppText>
-          <AppText variant="caption" muted center style={styles.manageNote}>
+          <AppText variant="caption" color={colors.textSecondary} center style={styles.manageNote}>
             {tr('paywall.manageHint')}
           </AppText>
         </>
@@ -218,7 +216,7 @@ export default function PaywallScreen() {
 
       {__DEV__ || !selectedPackage ? (
         <Pressable onPress={closePaywall} style={styles.restoreButton}>
-          <AppText variant="small" secondary>
+          <AppText variant="small" color={colors.textSecondary}>
             {tr('paywall.continueFree')}
           </AppText>
         </Pressable>
@@ -229,7 +227,7 @@ export default function PaywallScreen() {
           {flowState === 'restoring' ? (
             <ActivityIndicator color={colors.textMuted} />
           ) : (
-            <AppText variant="small" secondary>
+            <AppText variant="small" color={colors.textSecondary}>
               {tr('paywall.restore')}
             </AppText>
           )}
@@ -242,11 +240,11 @@ export default function PaywallScreen() {
           hitSlop={8}
           onPress={() => openLink(TERMS_OF_USE_URL, tr('paywall.linkUnavailable'))}
         >
-          <AppText variant="caption" muted style={styles.link}>
+          <AppText variant="caption" color={colors.textSecondary} style={styles.link}>
             {tr('paywall.terms')}
           </AppText>
         </Pressable>
-        <AppText variant="caption" muted>
+        <AppText variant="caption" color={colors.textSecondary}>
           ·
         </AppText>
         <Pressable
@@ -254,7 +252,7 @@ export default function PaywallScreen() {
           hitSlop={8}
           onPress={() => openLink(PRIVACY_POLICY_URL, tr('paywall.linkUnavailable'))}
         >
-          <AppText variant="caption" muted style={styles.link}>
+          <AppText variant="caption" color={colors.textSecondary} style={styles.link}>
             {tr('paywall.privacy')}
           </AppText>
         </Pressable>

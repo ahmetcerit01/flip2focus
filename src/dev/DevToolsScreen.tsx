@@ -12,7 +12,6 @@ import {
   getScreenTimeAuthorizationStatus,
   getShieldState,
   isScreenTimeModuleAvailable,
-  resetAllShields,
 } from '@/services/screenTime/screenTimeService';
 import { useFocusStore } from '@/stores/focusStore';
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
@@ -115,11 +114,6 @@ function DevToolsScreen() {
         await useFocusStore.getState().devSimulateCompletion(25);
         router.push('/focus/complete');
       }),
-    },
-    {
-      label: 'Reset Screen Time Shields',
-      hint: 'Clears every shield and stops the DeviceActivity monitor',
-      onPress: run('Reset shields', resetAllShields),
     },
     { label: 'Show Current Focus State', hint: 'Refreshes the state dump below', onPress: run('Refresh', async () => {}) },
   ];

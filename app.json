@@ -7,7 +7,9 @@
     "icon": "./src/assets/branding/app-icon-master.png",
     "scheme": "flip2focus",
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios"],
+    "platforms": [
+      "ios"
+    ],
     "locales": {
       "tr": "./src/locales/tr.json"
     },
@@ -16,22 +18,20 @@
     "ios": {
       "bundleIdentifier": "com.ahmetcerit.flip2focus",
       "appleTeamId": "2J56XX8UHL",
-      "buildNumber": "1",
+      "buildNumber": "10",
       "supportsTablet": false,
       "requireFullScreen": true,
       "infoPlist": {
         "UIBackgroundModes": [],
-        "CFBundleLocalizations": ["en", "tr"],
+        "CFBundleLocalizations": [
+          "en",
+          "tr"
+        ],
         "CFBundleDevelopmentRegion": "en",
         "ITSAppUsesNonExemptEncryption": false,
         "NSUserNotificationsUsageDescription": "Flip2Focus notifies you when a focus session or break finishes."
       },
-      "entitlements": {
-        "com.apple.developer.family-controls": true,
-        "com.apple.security.application-groups": [
-          "group.com.ahmetcerit.flip2focus"
-        ]
-      }
+      "entitlements": {}
     },
     "plugins": [
       "expo-router",
@@ -66,13 +66,20 @@
         "expo-build-properties",
         {
           "ios": {
-            "deploymentTarget": "16.4"
+            "deploymentTarget": "17.0"
           }
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "165cf43d-ade9-45e4-ab71-bbcfdcafc6c7"
+      }
+    },
+    "owner": "ahmetcerit01"
   }
 }

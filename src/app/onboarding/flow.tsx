@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -17,6 +17,7 @@ import { PersonalizeScene } from '@/components/onboarding/scenes/PersonalizeScen
 import { ProblemScene } from '@/components/onboarding/scenes/ProblemScene';
 import { ProRevealScene } from '@/components/onboarding/scenes/ProRevealScene';
 import { WelcomeScene } from '@/components/onboarding/scenes/WelcomeScene';
+import { BLOCKED_APPS_ENABLED } from '@/config/features';
 import { ONBOARDING_STEP_IDS, onboardingSteps } from '@/features/onboarding/onboardingContent';
 import { useI18n } from '@/i18n';
 import { isProStepAvailable, lastOnboardingStep } from '@/features/onboarding/proStep';
@@ -31,6 +32,11 @@ const PERSONALIZE = ONBOARDING_STEP_IDS.indexOf('personalize');
 
 /** Pro is offered, never required: both paths continue to Screen Time setup. */
 function leaveOnboarding() {
+  if (!BLOCKED_APPS_ENABLED) {
+    useSettingsStore.getState().completeOnboarding();
+    router.dismissTo('/(tabs)/home');
+    return;
+  }
   router.replace('/onboarding/screentime');
 }
 
@@ -40,7 +46,14 @@ function leaveOnboarding() {
  * choreographed across screens instead of being per-screen slides. Only the
  * active scene and its neighbours are mounted.
  */
-export default function OnboardingFlowScreen() {
+/** Production: onboarding runs once. A completed user who deep-links here is sent home. */
+export default function OnboardingFlowRoute() {
+  const onboardingComplete = useSettingsStore((s) => s.onboardingComplete);
+  if (!__DEV__ && onboardingComplete) return <Redirect href="/(tabs)/home" />;
+  return <OnboardingFlowScreen />;
+}
+
+function OnboardingFlowScreen() {
   const { t: tr } = useI18n();
   const insets = useSafeAreaInsets();
   // Starts at -1 so the very first scene plays its own entrance (fade + scale + parallax).

@@ -44,7 +44,7 @@ export function useAppBootstrap(): BootstrapState {
 
       if (!cancelled) setReady(true);
       // Fire-and-forget: purchase entitlement refresh must never block app start.
-      usePurchasesStore.getState().init();
+      usePurchasesStore.getState().init().catch(() => {});
     }
 
     run();

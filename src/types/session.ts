@@ -14,6 +14,12 @@ export interface FocusSession {
   mode: SessionMode;
   blockedAppCount: number;
   createdAt: number;
+  /** How many times the phone was lifted long enough to pause the session. */
+  interruptions: number;
+  /** Set while the session is paused (phone face up); null while running. */
+  pausedAt: number | null;
+  /** Total time spent paused in earlier interruptions. */
+  pausedTotalMs: number;
 }
 
 export interface TodayStats {

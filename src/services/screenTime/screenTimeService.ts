@@ -1,92 +1,56 @@
-import type { ScreenTimeAuthorizationStatus, ShieldStartResult, ShieldState } from 'flip2focus-screen-time';
-
-type NativeModule = typeof import('flip2focus-screen-time');
-
-let nativeModule: NativeModule | null = null;
-let resolved = false;
-
 /**
- * Lazily resolves the native module. Returns null when it isn't compiled
- * into the current binary yet (e.g. an interim JS-only dev iteration before
- * a fresh native build) so the rest of the app can degrade gracefully
- * instead of crashing on import.
+ * Deliberately inert release adapter. Keeping this small interface lets the
+ * focus flow remain independent from the retired Screen Time integration
+ * without leaving a native Screen Time module in the application binary.
  */
-function getNative(): NativeModule | null {
-  if (resolved) return nativeModule;
-  resolved = true;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    nativeModule = require('flip2focus-screen-time');
-  } catch {
-    nativeModule = null;
-  }
-  return nativeModule;
+export type ScreenTimeAuthorizationStatus = 'notDetermined' | 'denied' | 'approved';
+export type ShieldStartResult = 'scheduled' | 'appManaged' | 'notAuthorized' | 'noSelection' | 'failed' | 'unavailable';
+export interface ShieldState {
+  active: boolean;
+  sessionId: string;
+  endsAt: number;
+  monitoring: boolean;
 }
 
 export function isScreenTimeModuleAvailable(): boolean {
-  return getNative() !== null;
+  return false;
 }
 
 export async function requestScreenTimeAuthorization(): Promise<ScreenTimeAuthorizationStatus> {
-  const native = getNative();
-  if (!native) return 'notDetermined';
-  return native.requestAuthorization();
+  return 'notDetermined';
 }
 
 export async function getScreenTimeAuthorizationStatus(): Promise<ScreenTimeAuthorizationStatus> {
-  const native = getNative();
-  if (!native) return 'notDetermined';
-  return native.getAuthorizationStatus();
+  return 'notDetermined';
 }
 
 export async function presentBlockedAppsPicker(): Promise<number> {
-  const native = getNative();
-  if (!native) return 0;
-  const result = await native.presentActivityPicker();
-  return result.selectedCount;
+  return 0;
 }
 
 export async function getBlockedAppsCount(): Promise<number> {
-  const native = getNative();
-  if (!native) return 0;
-  return native.getSelectedCount();
+  return 0;
 }
 
 /** Never throws: a Screen Time failure must not break starting a session. */
-export async function startShielding(sessionId: string, endsAt: number): Promise<ShieldStartResult> {
-  const native = getNative();
-  if (!native) return 'unavailable';
-  try {
-    return await native.startShielding(sessionId, endsAt);
-  } catch {
-    return 'unavailable';
-  }
+export async function startShielding(_sessionId: string, _endsAt: number): Promise<ShieldStartResult> {
+  return 'unavailable';
 }
 
-export async function stopShielding(sessionId?: string): Promise<void> {
-  const native = getNative();
-  if (!native) return;
-  try {
-    await native.stopShielding(sessionId);
-  } catch {
-    // Clearing is best-effort; reconcileShield retries on the next launch/foreground.
-  }
+export async function stopShielding(_sessionId?: string): Promise<void> {}
+
+/** Best-effort: keeps the screen on during a session so motion sensing keeps working. Never throws. */
+export function setKeepAwake(enabled: boolean): void {
+  void enabled;
 }
 
 export async function resetAllShields(): Promise<void> {
-  const native = getNative();
-  if (!native) return;
-  await native.resetAllShields();
 }
 
 export async function getShieldState(): Promise<ShieldState> {
-  const native = getNative();
-  if (!native) return { active: false, sessionId: '', endsAt: 0, monitoring: false };
-  return native.getShieldState();
+  return { active: false, sessionId: '', endsAt: 0, monitoring: false };
 }
 
 export async function isShieldingActive(): Promise<boolean> {
-  const native = getNative();
-  if (!native) return false;
-  return native.isShieldingActive();
+  return false;
 }

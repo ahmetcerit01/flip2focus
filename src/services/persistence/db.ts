@@ -23,6 +23,13 @@ async function migrate(db: SQLite.SQLiteDatabase) {
     CREATE INDEX IF NOT EXISTS idx_sessions_startedAt ON sessions (startedAt);
     CREATE INDEX IF NOT EXISTS idx_sessions_status ON sessions (status);
   `);
+
+  // Additive migration for pause/interruption support (older installs lack these columns).
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(sessions)');
+  const has = (name: string) => columns.some((c) => c.name === name);
+  if (!has('interruptions')) await db.execAsync('ALTER TABLE sessions ADD COLUMN interruptions INTEGER NOT NULL DEFAULT 0');
+  if (!has('pausedAt')) await db.execAsync('ALTER TABLE sessions ADD COLUMN pausedAt INTEGER');
+  if (!has('pausedTotalMs')) await db.execAsync('ALTER TABLE sessions ADD COLUMN pausedTotalMs INTEGER NOT NULL DEFAULT 0');
 }
 
 /**

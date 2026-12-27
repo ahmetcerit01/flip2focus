@@ -88,8 +88,8 @@ export default function HomeScreen() {
     if (restoredThisLaunch || !isFocused) return;
     restoredThisLaunch = true;
     const { activeSession: running, lastFinishedSession: finished } = useFocusStore.getState();
-    if (running) router.push('/focus/active');
-    else if (finished) router.push(finished.status === 'COMPLETED' ? '/focus/complete' : '/focus/interrupted');
+    // A running session is handled by the session guard (root layout); only results are surfaced here.
+    if (!running && finished) router.push(finished.status === 'COMPLETED' ? '/focus/complete' : '/focus/interrupted');
   }, [isFocused]);
 
   const flipEnabled = isFocused && !activeSession && !starting;

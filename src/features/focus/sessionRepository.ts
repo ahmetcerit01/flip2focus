@@ -13,6 +13,9 @@ interface SessionRow {
   mode: SessionMode;
   blockedAppCount: number;
   createdAt: number;
+  interruptions: number;
+  pausedAt: number | null;
+  pausedTotalMs: number;
 }
 
 function rowToSession(row: SessionRow): FocusSession {
@@ -41,6 +44,9 @@ export async function startSession(input: StartSessionInput): Promise<FocusSessi
     mode: input.mode,
     blockedAppCount: input.blockedAppCount,
     createdAt: Date.now(),
+    interruptions: 0,
+    pausedAt: null,
+    pausedTotalMs: 0,
   };
   await db.runAsync(
     `INSERT INTO sessions (id, startedAt, endedAt, plannedSeconds, targetEndAt, focusedSeconds, status, mode, blockedAppCount, createdAt)
@@ -94,6 +100,38 @@ export async function finalizeSession(
   );
   if (result.changes === 0) return null;
   return getSessionById(id);
+}
+
+/** Marks a running session as paused (phone lifted) and counts the interruption. */
+export async function markSessionPaused(id: string, pausedAt: number): Promise<FocusSession | null> {
+  const db = await getDb();
+  const result = await db.runAsync(
+    `UPDATE sessions SET pausedAt = ?, interruptions = interruptions + 1
+     WHERE id = ? AND status = 'ACTIVE' AND pausedAt IS NULL`,
+    [pausedAt, id],
+  );
+  return result.changes === 0 ? null : getSessionById(id);
+}
+
+/** Resumes a paused session: banks the pause time and shifts the target end by it. */
+export async function markSessionResumed(
+  id: string,
+  pausedTotalMs: number,
+  targetEndAt: number | null,
+): Promise<FocusSession | null> {
+  const db = await getDb();
+  const result = await db.runAsync(
+    `UPDATE sessions SET pausedAt = NULL, pausedTotalMs = ?, targetEndAt = ?
+     WHERE id = ? AND status = 'ACTIVE' AND pausedAt IS NOT NULL`,
+    [Math.max(0, Math.round(pausedTotalMs)), targetEndAt, id],
+  );
+  return result.changes === 0 ? null : getSessionById(id);
+}
+
+/** Records how many apps are really being shielded (0 when blocking could not be started). */
+export async function setSessionBlockedAppCount(id: string, blockedAppCount: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(`UPDATE sessions SET blockedAppCount = ? WHERE id = ?`, [blockedAppCount, id]);
 }
 
 export async function getTodayStats(dayStartMs: number, dayEndMs: number): Promise<TodayStats> {
@@ -161,6 +199,9 @@ export async function insertSimulatedCompletedSession(minutes: number): Promise<
     mode: 'TIMED',
     blockedAppCount: 0,
     createdAt: endedAt,
+    interruptions: 0,
+    pausedAt: null,
+    pausedTotalMs: 0,
   };
   await db.runAsync(
     `INSERT INTO sessions (id, startedAt, endedAt, plannedSeconds, targetEndAt, focusedSeconds, status, mode, blockedAppCount, createdAt)

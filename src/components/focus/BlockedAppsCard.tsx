@@ -9,14 +9,16 @@ export type BlockedAppsDisplay =
   /** Dev visual-test only: deterministic brand glyphs. */
   | { kind: 'glyphs'; apps: AppGlyphId[]; overflow: number }
   /** Production: only the shielded-app count is known to JS. */
-  | { kind: 'count'; count: number };
+  | { kind: 'count'; count: number }
+  /** Blocking was requested but could not be started — never shown as if it worked. */
+  | { kind: 'failed'; reason: 'notAuthorized' | 'other' };
 
 export function BlockedAppsCard({ display }: { display: BlockedAppsDisplay }) {
   const { t: tr } = useI18n();
   return (
     <View style={styles.card}>
       <Text style={styles.title} numberOfLines={1}>{tr('focus.blocked.title')}</Text>
-      <View style={styles.row}>{display.kind === 'glyphs' ? <GlyphRow {...display} /> : <CountRow count={display.count} />}</View>
+      <View style={styles.row}>{display.kind === 'glyphs' ? <GlyphRow {...display} /> : display.kind === 'failed' ? <FailedRow reason={display.reason} /> : <CountRow count={display.count} />}</View>
     </View>
   );
 }
@@ -29,6 +31,15 @@ function GlyphRow({ apps, overflow }: { apps: AppGlyphId[]; overflow: number }) 
       ))}
       {overflow > 0 ? <Text style={styles.overflow}>+{overflow}</Text> : null}
     </>
+  );
+}
+
+function FailedRow({ reason }: { reason: 'notAuthorized' | 'other' }) {
+  const { t: tr } = useI18n();
+  return (
+    <Text style={styles.empty} numberOfLines={2}>
+      {reason === 'notAuthorized' ? tr('focus.blocked.failedAuth') : tr('focus.blocked.failed')}
+    </Text>
   );
 }
 

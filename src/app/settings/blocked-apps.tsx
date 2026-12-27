@@ -1,4 +1,5 @@
-import { useFocusEffect } from 'expo-router';
+import { BLOCKED_APPS_ENABLED } from '@/config/features';
+import { Redirect, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
@@ -16,7 +17,7 @@ import {
 import { useScreenTimeStore } from '@/stores/screenTimeStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
-export default function BlockedAppsScreen() {
+function BlockedAppsScreen() {
   const { colors, radius } = useAppTheme();
   const { t: tr } = useI18n();
   const screenTime = useScreenTimeStore();
@@ -53,13 +54,20 @@ export default function BlockedAppsScreen() {
 
   return (
     <Screen scroll>
-      <AppText variant="headline" weight="bold" style={styles.title}>
-        {tr('blocked.title')}
-      </AppText>
+      <View style={styles.header}>
+        <View style={[styles.headerIcon, { backgroundColor: colors.accentMint + '1A' }]}>
+          <Icon name="shield.lefthalf.filled" size={24} color={colors.accentMint} weight="semibold" />
+        </View>
+        <AppText variant="headline" weight="bold" style={styles.title}>
+          {tr('blocked.title')}
+        </AppText>
+      </View>
 
       {status === 'denied' ? (
-        <Card style={[styles.statusCard, { borderColor: colors.warning + '55' }]}>
-          <Icon name="exclamationmark.shield.fill" size={22} color={colors.warning} />
+        <Card style={[styles.statusCard, { borderColor: colors.warning + '55' }]} raised>
+          <View style={[styles.statusIcon, { backgroundColor: colors.warning + '18' }]}>
+            <Icon name="exclamationmark.shield.fill" size={22} color={colors.warning} weight="semibold" />
+          </View>
           <AppText weight="medium" style={{ marginTop: 10 }}>
             {tr('blocked.denied.title')}
           </AppText>
@@ -72,8 +80,10 @@ export default function BlockedAppsScreen() {
           </View>
         </Card>
       ) : status === 'notDetermined' ? (
-        <Card style={styles.statusCard}>
-          <Icon name="shield.fill" size={22} color={colors.accentBlue} />
+        <Card style={styles.statusCard} raised>
+          <View style={[styles.statusIcon, { backgroundColor: colors.accentBlue + '18' }]}>
+            <Icon name="shield.fill" size={22} color={colors.accentBlue} weight="semibold" />
+          </View>
           <AppText weight="medium" style={{ marginTop: 10 }}>
             {tr('blocked.needed.title')}
           </AppText>
@@ -83,9 +93,9 @@ export default function BlockedAppsScreen() {
           <GradientButton label={tr('blocked.allow')} onPress={handleAllow} loading={busy} style={styles.singleAction} />
         </Card>
       ) : (
-        <Card style={[styles.pickerCard, { borderRadius: radius.card }]}>
-          <View style={[styles.iconWrap, { backgroundColor: colors.surfaceRaised }]}>
-            <Icon name="apps.iphone" size={20} color={colors.accentMint} />
+        <Card style={[styles.pickerCard, { borderRadius: radius.card }]} raised>
+          <View style={[styles.iconWrap, { backgroundColor: colors.accentMint + '18' }]}>
+            <Icon name="square.grid.2x2.fill" size={19} color={colors.accentMint} weight="semibold" />
           </View>
           <View style={{ flex: 1 }}>
             <AppText weight="medium">
@@ -107,13 +117,36 @@ export default function BlockedAppsScreen() {
 
 const styles = StyleSheet.create({
   title: {
+    marginTop: 0,
+    marginBottom: 0,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     marginTop: 8,
-    marginBottom: 16,
+    marginBottom: 22,
+  },
+  headerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusCard: {
     alignItems: 'center',
-    paddingVertical: 24,
+    paddingHorizontal: 20,
+    paddingVertical: 26,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  statusIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
   statusSubtitle: {
     marginTop: 8,
@@ -133,6 +166,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    paddingVertical: 16,
   },
   iconWrap: {
     width: 40,
@@ -145,3 +179,9 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
 });
+
+/** Blocked Apps is off in Release 1.0: deep links to this route go home instead. */
+export default function GatedBlockedAppsScreen() {
+  if (!BLOCKED_APPS_ENABLED) return <Redirect href='/(tabs)/home' />;
+  return <BlockedAppsScreen />;
+}

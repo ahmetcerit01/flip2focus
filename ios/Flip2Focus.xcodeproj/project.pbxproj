@@ -9,39 +9,13 @@
 /* Begin PBXBuildFile section */
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		1784D4170594B30403C27E6C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7E62616EF44A3AE5548C1C44 /* InfoPlist.strings */; };
-		2C7F1DC14609BE1BF504F814 /* Flip2FocusMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9F32A256E63A5EE0E84A527 /* Flip2FocusMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		2E7121286964BC7AD197592B /* ShieldConfigurationExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991962B5B031C69225CDA469 /* ShieldConfigurationExtension.swift */; };
-		334C53CC2F9F1B8D9EEDA76B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1D56569B379CC89F43F862CF /* Foundation.framework */; };
-		362D10216C2DFB798A0B14EA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2C2A99DC76FA042FFBE23261 /* Assets.xcassets */; };
-		3C0735D47F8FB5586F89A1D2 /* Flip2FocusShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5066445D58011DFE4DAF7F3F /* Flip2FocusShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3C634C083E41CCC0EDAC5562 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52601E742B850109D19674A4 /* ExpoModulesProvider.swift */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
-		6BD284A758B32CE859946E6D /* Flip2FocusShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CEA07A26B618F2A57C8C94A /* Flip2FocusShared.swift */; };
 		72D6D323761F77E959CBBE91 /* libPods-Flip2Focus.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 832D6242F7BEB683E8778EAC /* libPods-Flip2Focus.a */; };
-		999ED9F16E7A25B04CA91FCB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1D56569B379CC89F43F862CF /* Foundation.framework */; };
 		A44718D0B2CE041BA89BD1B0 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4E822992357A4EB0AD2B544F /* PrivacyInfo.xcprivacy */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
-		EAC3168EDCFAFB5149FDCD6E /* Flip2FocusShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E389C4E703E9F47D979CBFE /* Flip2FocusShared.swift */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
-		F77211FCC518ADE5A298B9C5 /* Flip2FocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D998E25F41F7E8D7DF24450 /* Flip2FocusMonitor.swift */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXContainerItemProxy section */
-		85E6DC2494D4655C1EF6EE24 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A6BBDAEFCC3763DDE071C1F2;
-			remoteInfo = Flip2FocusMonitor;
-		};
-		EC20C148150F81B0CA3A6296 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 33FDF4B4B381763CE2EE3E77;
-			remoteInfo = Flip2FocusShield;
-		};
-/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		49AAE3CDEC2EC057743A89A2 /* Embed Foundation Extensions */ = {
@@ -50,8 +24,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				2C7F1DC14609BE1BF504F814 /* Flip2FocusMonitor.appex in Embed Foundation Extensions */,
-				3C0735D47F8FB5586F89A1D2 /* Flip2FocusShield.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -62,26 +34,15 @@
 		13B07F961A680F5B00A75B9A /* Flip2Focus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Flip2Focus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Flip2Focus/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = Flip2Focus/Info.plist; sourceTree = "<group>"; };
-		1AD5819655A179F0D1970525 /* Flip2FocusMonitor.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Flip2FocusMonitor.entitlements; sourceTree = "<group>"; };
-		1CEA07A26B618F2A57C8C94A /* Flip2FocusShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Flip2FocusShared.swift; path = "../../modules/flip2focus-screen-time/ios/Flip2FocusShared.swift"; sourceTree = "<group>"; };
 		1D56569B379CC89F43F862CF /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		1E389C4E703E9F47D979CBFE /* Flip2FocusShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Flip2FocusShared.swift; path = "../../modules/flip2focus-screen-time/ios/Flip2FocusShared.swift"; sourceTree = "<group>"; };
-		1E3EAC2A7B493801DDB91D07 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		2C2A99DC76FA042FFBE23261 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		2D998E25F41F7E8D7DF24450 /* Flip2FocusMonitor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Flip2FocusMonitor.swift; sourceTree = "<group>"; };
-		39B14DB3149BE0F093C794C7 /* Flip2FocusShield.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Flip2FocusShield.entitlements; sourceTree = "<group>"; };
 		4E822992357A4EB0AD2B544F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Flip2Focus/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		5066445D58011DFE4DAF7F3F /* Flip2FocusShield.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Flip2FocusShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		52601E742B850109D19674A4 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-Flip2Focus/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
 		7C033B5BAA9A44B473AF1EFC /* Pods-Flip2Focus.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Flip2Focus.debug.xcconfig"; path = "Target Support Files/Pods-Flip2Focus/Pods-Flip2Focus.debug.xcconfig"; sourceTree = "<group>"; };
 		832D6242F7BEB683E8778EAC /* libPods-Flip2Focus.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Flip2Focus.a"; sourceTree = BUILT_PRODUCTS_DIR; };
-		991962B5B031C69225CDA469 /* ShieldConfigurationExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationExtension.swift; sourceTree = "<group>"; };
-		99ED5F614A2E35611DA133DD /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9C713E88EEFA6BB34CF51E51 /* tr */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Flip2Focus/SplashScreen.storyboard; sourceTree = "<group>"; };
 		ADD18DAD683D6240E477D955 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
-		C9F32A256E63A5EE0E84A527 /* Flip2FocusMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Flip2FocusMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Flip2Focus/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* Flip2Focus-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "Flip2Focus-Bridging-Header.h"; path = "Flip2Focus/Flip2Focus-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -94,22 +55,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				72D6D323761F77E959CBBE91 /* libPods-Flip2Focus.a in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		387660A23E9F85B577B4A502 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				334C53CC2F9F1B8D9EEDA76B /* Foundation.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		947B4A86E72680FCE5AF2C4B /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				999ED9F16E7A25B04CA91FCB /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -182,8 +127,6 @@
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				67E566CF66CD005DDA952C20 /* Pods */,
 				E08D57E4F76620ED81B76BA9 /* ExpoModulesProviders */,
-				930E57245D754674B0662E4F /* Flip2FocusMonitor */,
-				BA27F9B5BFCEA66CF4785761 /* Flip2FocusShield */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -194,36 +137,9 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* Flip2Focus.app */,
-				C9F32A256E63A5EE0E84A527 /* Flip2FocusMonitor.appex */,
-				5066445D58011DFE4DAF7F3F /* Flip2FocusShield.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
-		};
-		930E57245D754674B0662E4F /* Flip2FocusMonitor */ = {
-			isa = PBXGroup;
-			children = (
-				2D998E25F41F7E8D7DF24450 /* Flip2FocusMonitor.swift */,
-				1CEA07A26B618F2A57C8C94A /* Flip2FocusShared.swift */,
-				1E3EAC2A7B493801DDB91D07 /* Info.plist */,
-				1AD5819655A179F0D1970525 /* Flip2FocusMonitor.entitlements */,
-			);
-			name = Flip2FocusMonitor;
-			path = Flip2FocusMonitor;
-			sourceTree = SOURCE_ROOT;
-		};
-		BA27F9B5BFCEA66CF4785761 /* Flip2FocusShield */ = {
-			isa = PBXGroup;
-			children = (
-				991962B5B031C69225CDA469 /* ShieldConfigurationExtension.swift */,
-				1E389C4E703E9F47D979CBFE /* Flip2FocusShared.swift */,
-				99ED5F614A2E35611DA133DD /* Info.plist */,
-				39B14DB3149BE0F093C794C7 /* Flip2FocusShield.entitlements */,
-				2C2A99DC76FA042FFBE23261 /* Assets.xcassets */,
-			);
-			name = Flip2FocusShield;
-			path = Flip2FocusShield;
-			sourceTree = SOURCE_ROOT;
 		};
 		BB2F792B24A3F905000567C9 /* Supporting */ = {
 			isa = PBXGroup;
@@ -263,47 +179,11 @@
 			buildRules = (
 			);
 			dependencies = (
-				09BBA1EED7C00107988CF481 /* PBXTargetDependency */,
-				A2F7FFB5BD32AE0E0042088F /* PBXTargetDependency */,
 			);
 			name = Flip2Focus;
 			productName = Flip2Focus;
 			productReference = 13B07F961A680F5B00A75B9A /* Flip2Focus.app */;
 			productType = "com.apple.product-type.application";
-		};
-		33FDF4B4B381763CE2EE3E77 /* Flip2FocusShield */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 1EEB1A2316BB9740686555C5 /* Build configuration list for PBXNativeTarget "Flip2FocusShield" */;
-			buildPhases = (
-				867C78FE70D70F2376C7FB32 /* Sources */,
-				947B4A86E72680FCE5AF2C4B /* Frameworks */,
-				91177DAE80DC13C0FFC38411 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = Flip2FocusShield;
-			productName = Flip2FocusShield;
-			productReference = 5066445D58011DFE4DAF7F3F /* Flip2FocusShield.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
-		A6BBDAEFCC3763DDE071C1F2 /* Flip2FocusMonitor */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = DEBECD4A5DF6DB51F7132F94 /* Build configuration list for PBXNativeTarget "Flip2FocusMonitor" */;
-			buildPhases = (
-				4C7210169009AE465CBE3B27 /* Sources */,
-				387660A23E9F85B577B4A502 /* Frameworks */,
-				7CF44F2434312068AB86EBF4 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = Flip2FocusMonitor;
-			productName = Flip2FocusMonitor;
-			productReference = C9F32A256E63A5EE0E84A527 /* Flip2FocusMonitor.appex */;
-			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -333,8 +213,6 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* Flip2Focus */,
-				A6BBDAEFCC3763DDE071C1F2 /* Flip2FocusMonitor */,
-				33FDF4B4B381763CE2EE3E77 /* Flip2FocusShield */,
 			);
 		};
 /* End PBXProject section */
@@ -349,21 +227,6 @@
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				A44718D0B2CE041BA89BD1B0 /* PrivacyInfo.xcprivacy in Resources */,
 				1784D4170594B30403C27E6C /* InfoPlist.strings in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7CF44F2434312068AB86EBF4 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		91177DAE80DC13C0FFC38411 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				362D10216C2DFB798A0B14EA /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -537,40 +400,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4C7210169009AE465CBE3B27 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				F77211FCC518ADE5A298B9C5 /* Flip2FocusMonitor.swift in Sources */,
-				6BD284A758B32CE859946E6D /* Flip2FocusShared.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		867C78FE70D70F2376C7FB32 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				2E7121286964BC7AD197592B /* ShieldConfigurationExtension.swift in Sources */,
-				EAC3168EDCFAFB5149FDCD6E /* Flip2FocusShared.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		09BBA1EED7C00107988CF481 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = Flip2FocusMonitor;
-			target = A6BBDAEFCC3763DDE071C1F2 /* Flip2FocusMonitor */;
-			targetProxy = 85E6DC2494D4655C1EF6EE24 /* PBXContainerItemProxy */;
-		};
-		A2F7FFB5BD32AE0E0042088F /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = Flip2FocusShield;
-			target = 33FDF4B4B381763CE2EE3E77 /* Flip2FocusShield */;
-			targetProxy = EC20C148150F81B0CA3A6296 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		7E62616EF44A3AE5548C1C44 /* InfoPlist.strings */ = {
@@ -593,7 +423,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Flip2Focus/Flip2Focus.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 2J56XX8UHL;
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -601,7 +431,7 @@
 					"FB_SONARKIT_ENABLED=1",
 				);
 				INFOPLIST_FILE = Flip2Focus/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -624,18 +454,18 @@
 			};
 			name = Debug;
 		};
-		13B07F951A680F5B00A75B9A /* Release */ = {
+		5406CE8BDE21BDBB4882C6F5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = F4396C28AD908CFAB3A92D43 /* Pods-Flip2Focus.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = Flip2Focus/Flip2Focus.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Flip2Focus/Flip2FocusRelease.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 2J56XX8UHL;
 				INFOPLIST_FILE = Flip2Focus/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -654,29 +484,6 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				VERSIONING_SYSTEM = "apple-generic";
-			};
-			name = Release;
-		};
-		4B86042C35CDD3CD14D3554F /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = Flip2FocusMonitor/Flip2FocusMonitor.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2J56XX8UHL;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Flip2FocusMonitor/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				MARKETING_VERSION = 1.0.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ahmetcerit.flip2focus.DeviceActivityMonitor;
-				PRODUCT_NAME = Flip2FocusMonitor;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.9;
-				TARGETED_DEVICE_FAMILY = 1;
-				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
@@ -727,7 +534,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					/usr/lib/swift,
 					"$(inherited)",
@@ -792,7 +599,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					/usr/lib/swift,
 					"$(inherited)",
@@ -816,73 +623,6 @@
 			};
 			name = Release;
 		};
-		AAD463554D71BF11026868A8 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = Flip2FocusMonitor/Flip2FocusMonitor.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2J56XX8UHL;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Flip2FocusMonitor/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				MARKETING_VERSION = 1.0.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ahmetcerit.flip2focus.DeviceActivityMonitor;
-				PRODUCT_NAME = Flip2FocusMonitor;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.9;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		B52FB58ABC9FF90EF37D7254 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = Flip2FocusShield/Flip2FocusShield.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2J56XX8UHL;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Flip2FocusShield/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				MARKETING_VERSION = 1.0.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ahmetcerit.flip2focus.ShieldConfiguration;
-				PRODUCT_NAME = Flip2FocusShield;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.9;
-				TARGETED_DEVICE_FAMILY = 1;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		E5CBAF3710E146A51CC0CE2C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = Flip2FocusShield/Flip2FocusShield.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2J56XX8UHL;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = Flip2FocusShield/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				MARKETING_VERSION = 1.0.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
-				PRODUCT_BUNDLE_IDENTIFIER = com.ahmetcerit.flip2focus.ShieldConfiguration;
-				PRODUCT_NAME = Flip2FocusShield;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.9;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -890,16 +630,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				13B07F941A680F5B00A75B9A /* Debug */,
-				13B07F951A680F5B00A75B9A /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		1EEB1A2316BB9740686555C5 /* Build configuration list for PBXNativeTarget "Flip2FocusShield" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				B52FB58ABC9FF90EF37D7254 /* Release */,
-				E5CBAF3710E146A51CC0CE2C /* Debug */,
+				5406CE8BDE21BDBB4882C6F5 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -909,15 +640,6 @@
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,
 				83CBBA211A601CBA00E9B192 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		DEBECD4A5DF6DB51F7132F94 /* Build configuration list for PBXNativeTarget "Flip2FocusMonitor" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				4B86042C35CDD3CD14D3554F /* Release */,
-				AAD463554D71BF11026868A8 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

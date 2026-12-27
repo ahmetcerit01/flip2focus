@@ -53,8 +53,7 @@ export function useStartSession() {
 
       const blockedAppCount = useScreenTimeStore.getState().blockedAppCount;
       await useFocusStore.getState().startFocusSession({ plannedSeconds, mode, blockedAppCount });
-      if (override?.replace) router.replace('/focus/active');
-      else router.push('/focus/active');
+      // The session guard in the root layout moves the user to the active screen.
     } finally {
       inFlightRef.current = false;
       setStarting(false);

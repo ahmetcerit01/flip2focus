@@ -1,3 +1,4 @@
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 import Purchases, {
   PurchasesError,
@@ -12,18 +13,30 @@ import { PRO_ENTITLEMENT_ID, REVENUECAT_IOS_API_KEY } from '@/config/purchases';
 
 let configured = false;
 
+/** Expo Go has no native RevenueCat store; purchases must stay off there. Dev/production builds are 'bare' or 'standalone'. */
+export const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
 export function isPurchasesConfigured(): boolean {
   return configured && REVENUECAT_IOS_API_KEY.length > 0;
 }
 
 export async function configurePurchases(): Promise<void> {
   if (configured || Platform.OS !== 'ios') return;
+  if (isExpoGo) {
+    console.warn('[purchases] Running in Expo Go — native purchases are disabled. Use a development build.');
+    return;
+  }
   if (!REVENUECAT_IOS_API_KEY) {
     console.warn('[purchases] EXPO_PUBLIC_REVENUECAT_IOS_KEY is not set — Pro purchases are disabled. See STORE_SETUP.md.');
     return;
   }
-  Purchases.configure({ apiKey: REVENUECAT_IOS_API_KEY });
-  configured = true;
+  try {
+    Purchases.configure({ apiKey: REVENUECAT_IOS_API_KEY });
+    configured = true;
+  } catch (err) {
+    configured = false;
+    console.warn('[purchases] configure failed — purchases disabled:', (err as Error)?.message);
+  }
 }
 
 export function customerInfoHasPro(info: CustomerInfo): boolean {

@@ -10,7 +10,7 @@ import { useDurationSelectionStore } from '@/stores/durationSelectionStore';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 const STEP = 5;
-/** DeviceActivity cannot schedule shorter intervals, so the OS could not auto-lift the shield. */
+/** Fifteen minutes keeps custom sessions practical for the free-focus flow. */
 const MIN_MINUTES = 15;
 const MAX_MINUTES = 180;
 

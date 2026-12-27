@@ -47,9 +47,13 @@ export const usePurchasesStore = create<PurchasesState>()((set, get) => ({
   lastError: null,
 
   init: async () => {
-    await configurePurchases();
-    if (isPurchasesConfigured()) {
-      addCustomerInfoListener((info) => set({ isPro: customerInfoHasPro(info) }));
+    try {
+      await configurePurchases();
+      if (isPurchasesConfigured()) {
+        addCustomerInfoListener((info) => set({ isPro: customerInfoHasPro(info) }));
+      }
+    } catch (err) {
+      console.warn('[purchases] init failed:', err instanceof Error ? err.message : String(err));
     }
     await get().refreshEntitlement();
   },

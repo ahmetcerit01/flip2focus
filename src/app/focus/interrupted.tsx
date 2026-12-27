@@ -35,6 +35,9 @@ function visualTestSession(seconds: string, free: boolean): FocusSession {
     mode: free ? 'FREE' : 'TIMED',
     blockedAppCount: 0,
     createdAt: startedAt,
+    interruptions: 0,
+    pausedAt: null,
+    pausedTotalMs: 0,
   };
 }
 
